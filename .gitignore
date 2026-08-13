@@ -1,0 +1,10 @@
+# Dependencies are included in this delivered ZIP because the complete original was requested.
+# GitHub/Netlify should install them from package-lock.json instead of committing them.
+node_modules/
+dist/
+.netlify/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
