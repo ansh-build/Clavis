@@ -24,12 +24,8 @@ export interface Course {
   tags: string[];
   difficulty: Difficulty;
   duration: string;
-  links?: CourseLink[];
-  
-  // Legacy fields preserved for backward compatibility
-  googleDriveLink?: string;
-  megaLink?: string;
-  allPartsLink?: string;
+  // Unified links architecture
+  links: CourseLink[];
   
   featured: boolean;
   premium: boolean;
@@ -48,11 +44,8 @@ export interface CourseFormData {
   tags: string;
   difficulty: Difficulty;
   duration: string;
-  
-  // Kept for admin UI compatibility
-  googleDriveLink: string;
-  megaLink: string;
-  allPartsLink: string;
+  // Unified Links
+  links: CourseLink[];
   
   featured: boolean;
   premium: boolean;
@@ -69,9 +62,7 @@ export const EMPTY_COURSE_FORM: CourseFormData = {
   tags: '',
   difficulty: 'Beginner',
   duration: '',
-  googleDriveLink: '',
-  megaLink: '',
-  allPartsLink: '',
+  links: [],
   featured: false,
   premium: false,
   published: true,
@@ -119,6 +110,32 @@ export function validateCourse(data: Record<string, unknown>): ValidationError[]
   return errors;
 }
 
+export function normalizeTags(tags: any): string[] {
+  if (Array.isArray(tags)) {
+    return tags.map(String);
+  }
+  if (typeof tags === 'string') {
+    return tags.split(',').map(t => t.trim()).filter(Boolean);
+  }
+  return [];
+}
+
+export function normalizeLinks(data: any): CourseLink[] {
+  const links: CourseLink[] = [];
+  
+  if (Array.isArray(data.links)) {
+    links.push(...data.links);
+  }
+  
+  // Convert legacy links to the new unified structure
+  if (data.googleDriveLink) links.push({ label: 'OPEN GOOGLE DRIVE', url: data.googleDriveLink });
+  if (data.megaLink) links.push({ label: 'OPEN MEGA', url: data.megaLink });
+  if (data.allPartsLink) links.push({ label: 'VIEW ALL PARTS', url: data.allPartsLink });
+  
+  // Deduplicate and filter invalid
+  return links.filter((v, i, a) => a.findIndex(t => (t.url === v.url)) === i && v.url.trim().length > 0);
+}
+
 export function validateCourseImport(data: unknown[]): {
   valid: Course[];
   invalid: { index: number; data: unknown; errors: ValidationError[] }[];
@@ -145,13 +162,10 @@ export function validateCourseImport(data: unknown[]): {
         shortDescription: (d.shortDescription as string) || '',
         description: (d.description as string) || '',
         thumbnail: (d.thumbnail as string) || '',
-        tags: Array.isArray(d.tags) ? d.tags.map(String) : [],
+        tags: normalizeTags(d.tags),
         difficulty: (d.difficulty as Difficulty) || 'Beginner',
         duration: (d.duration as string) || '',
-        links: Array.isArray(d.links) ? d.links : undefined,
-        googleDriveLink: (d.googleDriveLink as string) || undefined,
-        megaLink: (d.megaLink as string) || undefined,
-        allPartsLink: (d.allPartsLink as string) || undefined,
+        links: normalizeLinks(d),
         featured: Boolean(d.featured),
         premium: Boolean(d.premium),
         published: d.published !== false,

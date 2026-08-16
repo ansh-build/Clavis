@@ -1,14 +1,6 @@
-import * as Icons from 'lucide-react';
+import { resolveLucideIcon } from '../utils/icons';
 import { useCategoryStore } from '../store/categoryStore';
 import { useUiStore } from '../store/uiStore';
-
-/** Convert a kebab-case icon name to the PascalCase Lucide component name */
-function lucideIconName(kebab: string): string {
-  return kebab
-    .split('-')
-    .map((s) => s.charAt(0).toUpperCase() + s.slice(1))
-    .join('');
-}
 
 export default function CategoryStrip() {
   const { getEnabledCategories } = useCategoryStore();
@@ -29,10 +21,7 @@ export default function CategoryStrip() {
       </button>
 
       {categories.map((cat) => {
-        const iconKey = lucideIconName(cat.icon);
-        const IconComponent =
-          (Icons as Record<string, React.ComponentType<{ className?: string }>>)[iconKey] ||
-          Icons.HelpCircle;
+        const IconComponent = resolveLucideIcon(cat.icon);
 
         const isActive = activeCategory === cat.name || activeCategory === cat.id;
 

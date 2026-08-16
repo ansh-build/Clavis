@@ -1,17 +1,10 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
-import * as Icons from 'lucide-react';
+import { resolveLucideIcon } from '../utils/icons';
+import { scrollToSection } from '../utils/scrollState';
 import { useUiStore } from '../store/uiStore';
 import { useCategoryStore } from '../store/categoryStore';
 import { useCourseStore } from '../store/courseStore';
-
-/** Convert a kebab-case icon name to the PascalCase Lucide component name */
-function lucideIconName(kebab: string): string {
-  return kebab
-    .split('-')
-    .map((s) => s.charAt(0).toUpperCase() + s.slice(1))
-    .join('');
-}
 
 export default function VaultCategories() {
   const { setActiveCategory } = useUiStore();
@@ -20,15 +13,7 @@ export default function VaultCategories() {
 
   const handleCategoryClick = (categoryName: string) => {
     setActiveCategory(categoryName);
-    
-    // Scroll to top-rated section where the courses will be displayed
-    const element = document.getElementById('courses');
-    if (element) {
-      const navHeight = 64;
-      const elementPosition = element.getBoundingClientRect().top;
-      const offsetPosition = elementPosition + window.pageYOffset - navHeight;
-      window.scrollTo({ top: offsetPosition, behavior: "smooth" });
-    }
+    scrollToSection('courses');
   };
 
   const categories = getEnabledCategories();
@@ -54,10 +39,7 @@ export default function VaultCategories() {
 
         <div className="vault-grid">
           {categories.map((cat) => {
-            const iconKey = lucideIconName(cat.icon);
-            const IconComponent =
-              (Icons as Record<string, React.ComponentType<{ className?: string }>>)[iconKey] ||
-              Icons.HelpCircle;
+            const IconComponent = resolveLucideIcon(cat.icon);
 
             // Dynamically calculate course count
             const count = categoryCounts[cat.name] || 0;

@@ -1,17 +1,12 @@
-import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { useCourseStore } from '../../store/courseStore';
 
 export default function JsonExporter() {
   const { courses } = useCourseStore();
 
-  const [isExporting, setIsExporting] = useState(false);
-
   const handleExport = () => {
-    setIsExporting(true);
     // Yield thread to allow UI to update
     setTimeout(() => {
-      try {
         // Strip generated IDs and timestamps so the export is clean for re-import elsewhere
         const cleanData = courses.map(({ id, createdAt, updatedAt, ...rest }) => rest);
         
@@ -22,9 +17,6 @@ export default function JsonExporter() {
         a.download = `clavis_backup_${new Date().toISOString().split('T')[0]}.json`;
         a.click();
         URL.revokeObjectURL(url);
-      } finally {
-        setIsExporting(false);
-      }
     }, 50);
   };
 

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { Course, Category, validateCourse } from '../data/courseSchema';
+import { Course, normalizeTags } from '../data/courseSchema';
 import { INITIAL_COURSES } from '../data/initData';
 import { generateSlug } from '../utils/slug';
 
@@ -35,6 +35,7 @@ export const useCourseStore = create<CourseState>()(
         const now = new Date().toISOString();
         const newCourse: Course = {
           ...courseData,
+          tags: normalizeTags(courseData.tags),
           id: `course-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
           slug: generateSlug(courseData.title),
           createdAt: now,
@@ -43,13 +44,21 @@ export const useCourseStore = create<CourseState>()(
         return { courses: [newCourse, ...state.courses] };
       }),
 
-      updateCourse: (id, updates) => set((state) => ({
-        courses: state.courses.map(course => 
-          course.id === id 
-            ? { ...course, ...updates, updatedAt: new Date().toISOString() }
-            : course
-        )
-      })),
+      updateCourse: (id, updates) => set((state) => {
+        // Normalize tags if updated via form string
+        let normalizedUpdates = { ...updates };
+        if (updates.tags !== undefined) {
+          normalizedUpdates.tags = normalizeTags(updates.tags);
+        }
+        
+        return {
+          courses: state.courses.map(course => 
+            course.id === id 
+              ? { ...course, ...normalizedUpdates, updatedAt: new Date().toISOString() }
+              : course
+          )
+        };
+      }),
 
       deleteCourse: (id) => set((state) => ({
         courses: state.courses.filter(c => c.id !== id)

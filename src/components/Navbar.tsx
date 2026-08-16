@@ -1,7 +1,8 @@
 import { Search } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useUiStore } from '../store/uiStore';
-import { useScrollProgress } from '../hooks/useScrollProgress';
+import { useIsScrolled } from '../hooks/useIsScrolled';
+import { scrollToSection } from '../utils/scrollState';
 
 export default function Navbar() {
   const { 
@@ -10,9 +11,7 @@ export default function Navbar() {
     setSearchOpen 
   } = useUiStore();
   
-  // Use scroll progress to toggle navbar background
-  const scrollProgress = useScrollProgress();
-  const isScrolled = scrollProgress > 0.05;
+  const isScrolled = useIsScrolled(50);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -23,23 +22,9 @@ export default function Navbar() {
     if (location.pathname !== '/') {
       navigate('/');
       // Wait for React to render the homepage before scrolling
-      setTimeout(() => scrollToElement(id), 100);
+      setTimeout(() => scrollToSection(id), 100);
     } else {
-      scrollToElement(id);
-    }
-  };
-
-  const scrollToElement = (id: string) => {
-    const element = document.getElementById(id);
-    if (element) {
-      const navHeight = 64;
-      const elementPosition = element.getBoundingClientRect().top;
-      const offsetPosition = elementPosition + window.pageYOffset - navHeight;
-  
-      window.scrollTo({
-        top: offsetPosition,
-        behavior: "smooth"
-      });
+      scrollToSection(id);
     }
   };
 
@@ -61,7 +46,7 @@ export default function Navbar() {
 
           {/* Desktop Right Actions */}
           <div className="navbar__right">
-            <button className="navbar__search-pill" onClick={() => setSearchOpen(true)}>
+            <button className="navbar__search-pill" onClick={() => setSearchOpen(true)} aria-label="Open search">
               <Search />
               <span>Search courses...</span>
               <kbd style={{ fontSize: '10px', opacity: 0.5, border: '1px solid rgba(255,255,255,0.2)', padding: '1px 4px', borderRadius: '4px', marginLeft: '4px' }}>⌘K</kbd>

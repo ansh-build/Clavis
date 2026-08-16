@@ -1,5 +1,5 @@
 import rawCourses from './clavis_courses_106_clean.json';
-import { Course, CourseLink } from './courseSchema';
+import { Course } from './courseSchema';
 import { generateSlug } from '../utils/slug';
 
 // Define the exact shape of the new JSON items

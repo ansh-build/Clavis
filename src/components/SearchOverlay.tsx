@@ -1,10 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { X, Search as SearchIcon } from 'lucide-react';
 import { useUiStore } from '../store/uiStore';
 import { useCourseStore } from '../store/courseStore';
 
 export default function SearchOverlay() {
-  const { isSearchOpen, setSearchOpen, setActiveCourse } = useUiStore();
+  const navigate = useNavigate();
+  const { isSearchOpen, setSearchOpen } = useUiStore();
   const { searchCourses } = useCourseStore();
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -20,20 +22,16 @@ export default function SearchOverlay() {
     }
   }, [isSearchOpen]);
 
-  // Global hotkey
+  // Close on Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        setSearchOpen(true);
-      }
-      if (e.key === 'Escape' && isSearchOpen) {
+      if (e.key === 'Escape') {
         setSearchOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isSearchOpen, setSearchOpen]);
+  }, [setSearchOpen]);
 
   if (!isSearchOpen) return null;
 
@@ -67,8 +65,8 @@ export default function SearchOverlay() {
                 key={course.id} 
                 className="search-overlay__result"
                 onClick={() => {
-                  setActiveCourse(course.id);
                   setSearchOpen(false);
+                  navigate('/courses/' + course.slug);
                 }}
               >
                 {course.thumbnail ? (

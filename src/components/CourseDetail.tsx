@@ -42,7 +42,14 @@ export default function CourseDetail() {
       <div className="course-modal" style={{ maxWidth: '100%', maxHeight: 'none', overflow: 'visible', margin: '0' }}>
         <div className="course-modal__hero">
           {course.thumbnail ? (
-            <img src={course.thumbnail} alt={course.title} />
+            <img 
+              src={course.thumbnail} 
+              alt={course.title} 
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+                e.currentTarget.parentElement?.classList.add('bg-gradient-to-br', 'from-gold/20', 'to-purple-900/30');
+              }}
+            />
           ) : (
             <div className="w-full h-full bg-gradient-to-br from-gold/20 to-purple-900/30"></div>
           )}
@@ -68,7 +75,7 @@ export default function CourseDetail() {
           </div>
 
           <div className="course-modal__desc">
-            {course.description.split('\n').map((para, i) => (
+            {(course.description || '').split('\n').map((para, i) => (
               <p key={i} className="mb-4 last:mb-0">{para}</p>
             ))}
           </div>

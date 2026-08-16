@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import CategoryStrip from './CategoryStrip';
 import CourseCard from './CourseCard';
@@ -8,7 +8,7 @@ import { useUiStore } from '../store/uiStore';
 export default function CourseLibrary() {
   const navigate = useNavigate();
   const { courses, getCoursesByCategory } = useCourseStore();
-  const { activeCategory } = useUiStore();
+  const { activeCategory, setActiveCategory } = useUiStore();
   const [searchQuery, setSearchQuery] = useState('');
 
   // Derive the display set from active category + search query
@@ -33,6 +33,10 @@ export default function CourseLibrary() {
   const categoryLabel = activeCategory
     ? activeCategory
     : 'All Courses';
+
+  const handleCourseClick = useCallback((slug: string) => {
+    navigate(`/courses/${slug}`);
+  }, [navigate]);
 
   return (
     <section id="courses" className="section courses-section">
@@ -81,7 +85,7 @@ export default function CourseLibrary() {
               <CourseCard
                 key={course.id}
                 course={course}
-                onClick={() => navigate(`/courses/${course.slug}`)}
+                onClick={handleCourseClick}
               />
             ))}
           </div>
@@ -91,7 +95,7 @@ export default function CourseLibrary() {
             {activeCategory && (
               <button
                 className="courses-empty__reset"
-                onClick={() => useUiStore.getState().setActiveCategory(null)}
+                onClick={() => setActiveCategory(null)}
               >
                 Clear filter
               </button>

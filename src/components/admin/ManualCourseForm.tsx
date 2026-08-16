@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { Upload, X, Image as ImageIcon } from 'lucide-react';
+import { Upload, X } from 'lucide-react';
 import { CourseFormData, EMPTY_COURSE_FORM } from '../../data/courseSchema';
 import { useCategoryStore } from '../../store/categoryStore';
 
@@ -10,7 +10,13 @@ interface ManualCourseFormProps {
 }
 
 export default function ManualCourseForm({ initialData, onSubmit, onCancel }: ManualCourseFormProps) {
-  const [formData, setFormData] = useState<CourseFormData>(initialData || EMPTY_COURSE_FORM);
+  const [formData, setFormData] = useState<CourseFormData>(() => {
+    if (!initialData) return EMPTY_COURSE_FORM;
+    return {
+      ...initialData,
+      tags: Array.isArray(initialData.tags) ? initialData.tags.join(', ') : initialData.tags
+    } as CourseFormData;
+  });
   const { getEnabledCategories } = useCategoryStore();
   const dynamicCategories = getEnabledCategories();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -180,38 +186,57 @@ export default function ManualCourseForm({ initialData, onSubmit, onCancel }: Ma
         </div>
 
         {/* Resource Links */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-white/10 form-grid--full">
-          <div className="space-y-1">
-            <label className="text-sm text-white/50">Google Drive Link</label>
-            <input
-              type="url"
-              className="admin-input"
-              placeholder="https://drive.google.com/..."
-              value={formData.googleDriveLink}
-              onChange={e => setFormData({ ...formData, googleDriveLink: e.target.value })}
-            />
-          </div>
-          
-          <div className="space-y-1">
-            <label className="text-sm text-white/50">MEGA Link</label>
-            <input
-              type="url"
-              className="admin-input"
-              placeholder="https://mega.nz/..."
-              value={formData.megaLink}
-              onChange={e => setFormData({ ...formData, megaLink: e.target.value })}
-            />
-          </div>
-
-          <div className="space-y-1 md:col-span-2">
-            <label className="text-sm text-white/50">All Parts (Telegram) Link</label>
-            <input
-              type="url"
-              className="admin-input"
-              placeholder="https://t.me/..."
-              value={formData.allPartsLink}
-              onChange={e => setFormData({ ...formData, allPartsLink: e.target.value })}
-            />
+        <div className="pt-4 border-t border-white/10 form-grid--full">
+          <label className="text-xs text-white/50 uppercase tracking-wider mb-2 block">Resource Links</label>
+          <div className="space-y-3">
+            {formData.links.map((link, idx) => (
+              <div key={idx} className="flex gap-2">
+                <input
+                  type="text"
+                  className="admin-input flex-1"
+                  placeholder="Label (e.g. OPEN MEGA)"
+                  value={link.label}
+                  onChange={e => {
+                    const newLinks = [...formData.links];
+                    newLinks[idx].label = e.target.value;
+                    setFormData({ ...formData, links: newLinks });
+                  }}
+                />
+                <input
+                  type="url"
+                  className="admin-input flex-[2]"
+                  placeholder="URL (https://...)"
+                  value={link.url}
+                  onChange={e => {
+                    const newLinks = [...formData.links];
+                    newLinks[idx].url = e.target.value;
+                    setFormData({ ...formData, links: newLinks });
+                  }}
+                />
+                <button
+                  type="button"
+                  className="p-2 text-white/50 hover:text-red-400 hover:bg-white/5 rounded transition-colors"
+                  onClick={() => {
+                    const newLinks = formData.links.filter((_, i) => i !== idx);
+                    setFormData({ ...formData, links: newLinks });
+                  }}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              className="btn-secondary text-sm py-1.5 px-3"
+              onClick={() => {
+                setFormData({
+                  ...formData,
+                  links: [...formData.links, { label: 'RESOURCE', url: '' }]
+                });
+              }}
+            >
+              + Add Link
+            </button>
           </div>
         </div>
       </div>

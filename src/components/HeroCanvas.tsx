@@ -8,10 +8,11 @@
  * - Subtitle positioned in the central empty space
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ChevronDown } from 'lucide-react';
+import { scrollToSection } from '../utils/scrollState';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -59,6 +60,7 @@ export default function HeroCanvas() {
   const playhead           = useRef<{ frame: number }>({ frame: 0 });
   const lastRenderedFrame  = useRef<number>(-1);
   const isVisible          = useRef<boolean>(true);
+  const scrollDirection    = useRef<1 | -1>(1);
 
   // Quality Tier: 'HIGH' | 'MEDIUM' | 'LOW'
   const qualityTier = useRef<'HIGH' | 'MEDIUM' | 'LOW'>('HIGH');
@@ -80,9 +82,7 @@ export default function HeroCanvas() {
   const logicalW = useRef<number>(0);
   const logicalH = useRef<number>(0);
 
-  function sleep(ms: number): Promise<void> {
-    return new Promise((r) => setTimeout(r, ms));
-  }
+
 
   function sizeCanvas(): void {
     const canvas = canvasRef.current;
@@ -138,11 +138,46 @@ export default function HeroCanvas() {
     lastRenderedFrame.current = idx;
   }
 
+  function ensureWindowLoaded(currentIdx: number) {
+    const LOAD_MAJOR = qualityTier.current === 'HIGH' ? 60 : 30;
+    const LOAD_MINOR = 15;
+    const KEEP_ALIVE_WINDOW = 120; // Tightened from 150
+    
+    // Release distant frames
+    for (let i = 0; i < TOTAL; i++) {
+      if (Math.abs(i - currentIdx) > KEEP_ALIVE_WINDOW) {
+        if (cache.current[i]) {
+          cache.current[i]!.src = ''; // Instantly dump decoded bitmap from RAM
+          cache.current[i] = null;
+        }
+      }
+    }
+    
+    // Prioritize loading based on scroll direction
+    const preloadBehind = scrollDirection.current === -1 ? LOAD_MAJOR : LOAD_MINOR;
+    const preloadAhead = scrollDirection.current === 1 ? LOAD_MAJOR : LOAD_MINOR;
+
+    const start = Math.max(0, currentIdx - preloadBehind);
+    const end = Math.min(TOTAL, currentIdx + preloadAhead);
+    const step = qualityTier.current === 'HIGH' ? 1 : qualityTier.current === 'MEDIUM' ? 2 : 3;
+
+    for (let i = start; i < end; i += step) {
+      if (!cache.current[i]) {
+        loadFrame(i).catch(() => {});
+      }
+    }
+  }
+
   function onScrollUpdate(): void {
     if (!isVisible.current) return; // Pause rendering if out of view
     const idx = Math.round(playhead.current.frame);
     if (idx === lastRenderedFrame.current) return;
+    
+    if (idx > lastRenderedFrame.current) scrollDirection.current = 1;
+    else if (idx < lastRenderedFrame.current) scrollDirection.current = -1;
+
     renderFrame(idx);
+    ensureWindowLoaded(idx);
   }
 
   function loadFrame(idx: number): Promise<HTMLImageElement> {
@@ -163,7 +198,10 @@ export default function HeroCanvas() {
           store(img);
         }
       };
-      img.onerror = () => reject(new Error(`Failed to load frame ${idx}`));
+      img.onerror = () => {
+        img.src = ''; // Clear source to prevent corrupted memory leaks
+        reject(new Error(`Failed to load frame ${idx}`));
+      };
       img.src = FRAMES[idx];
     });
   }
@@ -190,15 +228,10 @@ export default function HeroCanvas() {
     } catch (_) {}
 
     await loadRange(1, 60);
-    await sleep(30);
-    await loadRange(60, 240);
-    await sleep(30);
-    await loadRange(240, 478);
-    await sleep(30);
-    await loadRange(478, TOTAL);
+    // The rest will be loaded progressively via ensureWindowLoaded on scroll
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const wrap   = wrapRef.current;
     const canvas = canvasRef.current;
     if (!wrap || !canvas) return;
@@ -225,9 +258,7 @@ export default function HeroCanvas() {
     };
     window.addEventListener('resize', onResize, { passive: true });
 
-    let gsapCtx: gsap.Context;
-    const rafHandle = requestAnimationFrame(() => {
-      gsapCtx = gsap.context(() => {
+    let gsapCtx = gsap.context(() => {
         
         // ── Master Scroll Timeline ──
         // Total duration is logically 'TOTAL' so we can map frames directly to time
@@ -295,10 +326,8 @@ export default function HeroCanvas() {
         tl.fromTo('.word-phase-3', revealOpts, revealTo, 490);
 
       }, wrap);
-    });
 
     return () => {
-      cancelAnimationFrame(rafHandle);
       clearTimeout(resizeTimer);
       window.removeEventListener('resize', onResize);
       observer.disconnect();
@@ -307,8 +336,7 @@ export default function HeroCanvas() {
   }, []);
 
   const scrollToCourses = () => {
-    const el = document.getElementById('courses');
-    if (el) window.scrollTo({ top: el.offsetTop - 64, behavior: 'smooth' });
+    scrollToSection('courses');
   };
 
   return (
