@@ -91,22 +91,48 @@ export default function CourseDetail() {
 
           <div className="course-modal__actions">
             {course.links && course.links.length > 0 ? (
-              course.links.map((link, idx) => (
-                <a
-                  key={idx}
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={idx === 0 ? "btn-primary w-full justify-center mb-3" : "btn-secondary w-full justify-center mb-3"}
-                >
-                  {link.label.toLowerCase().includes('telegram') || link.label.toLowerCase().includes('parts') ? (
-                    <ExternalLink size={16} />
-                  ) : (
-                    <Play size={16} />
+              <>
+                <div className="mb-4">
+                  <h4 className="text-white/60 text-xs font-bold uppercase tracking-wider mb-2">Primary Resources</h4>
+                  {course.links.filter(l => !l.label.toLowerCase().includes('all parts')).map((link, idx) => (
+                    <a
+                      key={`primary-${idx}`}
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-primary w-full justify-center mb-2"
+                    >
+                      {link.label.toLowerCase().includes('telegram') ? (
+                        <ExternalLink size={16} />
+                      ) : (
+                        <Play size={16} />
+                      )}
+                      OPEN {link.label.toUpperCase()}
+                    </a>
+                  ))}
+                  {course.links.filter(l => !l.label.toLowerCase().includes('all parts')).length === 0 && (
+                    <div className="text-white/40 italic text-sm">No primary resources available.</div>
                   )}
-                  {link.label}
-                </a>
-              ))
+                </div>
+
+                {course.links.some(l => l.label.toLowerCase().includes('all parts')) && (
+                  <div>
+                    <h4 className="text-white/60 text-xs font-bold uppercase tracking-wider mb-2">Complete / Backup</h4>
+                    {course.links.filter(l => l.label.toLowerCase().includes('all parts')).map((link, idx) => (
+                      <a
+                        key={`backup-${idx}`}
+                        href={link.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-secondary w-full justify-center mb-2"
+                      >
+                        <ExternalLink size={16} />
+                        VIEW ALL PARTS
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </>
             ) : (
               <div className="text-white/40 italic text-sm mt-2">
                 No external resources attached to this course.

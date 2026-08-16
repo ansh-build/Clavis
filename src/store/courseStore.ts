@@ -143,13 +143,15 @@ export const useCourseStore = create<CourseState>()(
           c.published && (
             c.title.toLowerCase().includes(q) ||
             c.shortDescription.toLowerCase().includes(q) ||
+            c.description.toLowerCase().includes(q) ||
+            c.category.toLowerCase().includes(q) ||
             c.tags.some(t => t.toLowerCase().includes(q))
           )
         );
       }
     }),
     {
-      name: 'clavis-vault-courses-v4',
+      name: 'clavis-vault-courses-v6',
       storage: createJSONStorage(() => localStorage),
     }
   )
