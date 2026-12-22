@@ -79,7 +79,7 @@ export default function AdminCourseList({
         {filteredCourses.map(course => (
           <div key={course.id} className="admin-card">
             {course.thumbnail ? (
-              <img src={course.thumbnail} alt="" className="admin-card__thumb" />
+              <img src={course.thumbnail} alt="" className="admin-card__thumb" loading="lazy" decoding="async" />
             ) : (
               <div className="admin-card__thumb bg-white/5 flex items-center justify-center">
                 <Book className="text-white/20" size={20} />

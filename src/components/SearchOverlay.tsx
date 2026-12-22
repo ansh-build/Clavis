@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useDeferredValue } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X, Search as SearchIcon } from 'lucide-react';
 import { useUiStore } from '../store/uiStore';
@@ -10,7 +10,17 @@ export default function SearchOverlay() {
   const { isSearchOpen, setSearchOpen } = useUiStore();
   const { searchCourses } = useCourseStore();
   const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isSearchOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isSearchOpen]);
 
   useEffect(() => {
     if (isSearchOpen && inputRef.current) {
@@ -34,7 +44,7 @@ export default function SearchOverlay() {
 
   if (!isSearchOpen) return null;
 
-  const results = searchCourses(query);
+  const results = searchCourses(deferredQuery);
 
   return (
     <div className="search-overlay" onClick={() => setSearchOpen(false)}>

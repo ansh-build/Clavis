@@ -3949,3 +3949,126 @@ body {
 html {
   -webkit-overflow-scrolling: touch;
 }
+
+/* Route Suspense Fallback */
+.route-fallback {
+  min-height: 60dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+}
+
+.route-fallback__spinner {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  border-top-color: var(--gold);
+  animation: clavisSpin 0.75s linear infinite;
+}
+
+@keyframes clavisSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* ErrorBoundary Fallback */
+.error-fallback {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: #09090b;
+}
+
+.error-fallback__card {
+  max-width: 400px;
+  width: 100%;
+  padding: 32px 24px;
+  border-radius: 16px;
+  background: #121216;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  text-align: center;
+}
+
+.error-fallback__title {
+  font-size: 20px;
+  font-weight: var(--font-weight-semibold);
+  color: #f8fafc;
+  margin-bottom: 8px;
+}
+
+.error-fallback__text {
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.55);
+  margin-bottom: 22px;
+}
+
+.error-fallback__btn {
+  width: 100%;
+  min-height: 46px;
+  justify-content: center;
+}
+
+/* Vanilla CSS Toast Notification */
+.clavis-toast {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  left: 16px;
+  max-width: 380px;
+  margin-left: auto;
+  z-index: 220;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #141418;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+  animation: toastSlideUp 0.22s ease-out;
+}
+
+@keyframes toastSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.toast-icon {
+  flex-shrink: 0;
+}
+.toast-icon--success { color: #4ade80; }
+.toast-icon--error { color: #f87171; }
+.toast-icon--info { color: var(--cyan); }
+
+.clavis-toast__msg {
+  flex: 1;
+  font-size: 13.5px;
+  font-weight: var(--font-weight-medium);
+  color: #f8fafc;
+}
+
+.clavis-toast__close {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.5);
+  flex-shrink: 0;
+}
+
+.clavis-toast__close:hover {
+  color: white;
+  background: rgba(255, 255, 255, 0.08);
+}

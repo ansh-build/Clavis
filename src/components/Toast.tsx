@@ -7,17 +7,22 @@ export default function Toast() {
   if (!toast) return null;
 
   const icons = {
-    success: <CheckCircle className="text-green-400" size={20} />,
-    error: <AlertCircle className="text-red-400" size={20} />,
-    info: <Info className="text-cyan" size={20} />
+    success: <CheckCircle size={18} className="toast-icon toast-icon--success" />,
+    error: <AlertCircle size={18} className="toast-icon toast-icon--error" />,
+    info: <Info size={18} className="toast-icon toast-icon--info" />,
   };
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex items-center gap-3 bg-[#0a0a0c] border border-white/10 rounded-lg p-4 shadow-2xl animate-in slide-in-from-bottom-5">
+    <div className="clavis-toast" role="status" aria-live="polite">
       {icons[toast.type]}
-      <span className="text-sm text-white font-medium">{toast.message}</span>
-      <button onClick={hideToast} className="ml-2 text-white/40 hover:text-white transition-colors" aria-label="Dismiss">
-        <X size={16} />
+      <span className="clavis-toast__msg">{toast.message}</span>
+      <button
+        type="button"
+        onClick={hideToast}
+        className="clavis-toast__close"
+        aria-label="Dismiss notification"
+      >
+        <X size={15} />
       </button>
     </div>
   );

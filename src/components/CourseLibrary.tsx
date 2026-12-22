@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback, useEffect, useDeferredValue } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
 import CategoryStrip from './CategoryStrip';
@@ -10,38 +10,58 @@ const PAGE_SIZE = 24;
 
 export default function CourseLibrary() {
   const navigate = useNavigate();
-  const { courses, getCoursesByCategory } = useCourseStore();
+  const { courses } = useCourseStore();
   const { activeCategory, setActiveCategory } = useUiStore();
   const [searchQuery, setSearchQuery] = useState('');
+  const deferredQuery = useDeferredValue(searchQuery);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   // Reset pagination whenever filters change
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [activeCategory, searchQuery]);
+  }, [activeCategory, deferredQuery]);
+
+  // Pre-build lowercase search index once per courses update for instant mobile typing
+  const indexedCourses = useMemo(
+    () =>
+      courses
+        .filter((c) => c.published)
+        .map((c) => ({
+          course: c,
+          haystack: [
+            c.title,
+            c.shortDescription,
+            c.description,
+            c.category,
+            ...(c.tags || []),
+          ]
+            .join(' ')
+            .toLowerCase(),
+        })),
+    [courses]
+  );
 
   // Multi-word full-text search across title, full description, category, and tags
   const displayCourses = useMemo(() => {
-    const base = activeCategory
-      ? getCoursesByCategory(activeCategory)
-      : courses.filter((c) => c.published);
+    const q = deferredQuery.toLowerCase().trim();
+    const tokens = q ? q.split(/\s+/).filter(Boolean) : null;
 
-    if (!searchQuery.trim()) return base;
-
-    const tokens = searchQuery.toLowerCase().trim().split(/\s+/).filter(Boolean);
-    return base.filter((c) => {
-      const haystack = [
-        c.title,
-        c.shortDescription,
-        c.description,
-        c.category,
-        ...(c.tags || []),
-      ]
-        .join(' ')
-        .toLowerCase();
-      return tokens.every((token) => haystack.includes(token));
-    });
-  }, [courses, activeCategory, searchQuery, getCoursesByCategory]);
+    return indexedCourses
+      .filter(({ course, haystack }) => {
+        if (
+          activeCategory &&
+          course.category !== activeCategory &&
+          course.categoryId !== activeCategory
+        ) {
+          return false;
+        }
+        if (tokens && !tokens.every((token) => haystack.includes(token))) {
+          return false;
+        }
+        return true;
+      })
+      .map(({ course }) => course);
+  }, [indexedCourses, activeCategory, deferredQuery]);
 
   const visibleCourses = useMemo(
     () => displayCourses.slice(0, visibleCount),

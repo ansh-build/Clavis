@@ -58,7 +58,13 @@ export default function CourseDetail() {
       <button
         type="button"
         className="course-detail-back"
-        onClick={() => navigate(-1)}
+        onClick={() => {
+          if (window.history.state && window.history.state.idx > 0) {
+            navigate(-1);
+          } else {
+            navigate('/');
+          }
+        }}
         aria-label="Go back"
       >
         <ArrowLeft size={16} />
