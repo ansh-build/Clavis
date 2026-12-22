@@ -15,22 +15,24 @@ function validate() {
   const data = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
   const files = fs.readdirSync(imagesDir);
 
-  if (data.length !== 100) {
-    console.error(`FAIL: Expected 100 courses, got ${data.length}`);
-    process.exit(1);
-  }
-  console.log('PASS: COURSE COUNT: 100');
+  const EXPECTED_COUNT = 310;
 
-  if (files.length !== 100) {
-    console.error(`FAIL: Expected 100 images, got ${files.length}`);
+  if (data.length !== EXPECTED_COUNT) {
+    console.error(`FAIL: Expected ${EXPECTED_COUNT} courses, got ${data.length}`);
     process.exit(1);
   }
-  console.log('PASS: IMAGE COUNT: 100');
+  console.log(`PASS: COURSE COUNT: ${EXPECTED_COUNT}`);
+
+  if (files.length !== EXPECTED_COUNT) {
+    console.error(`FAIL: Expected ${EXPECTED_COUNT} images, got ${files.length}`);
+    process.exit(1);
+  }
+  console.log(`PASS: IMAGE COUNT: ${EXPECTED_COUNT}`);
 
   const ids = new Set();
   const thumbs = new Set();
 
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < EXPECTED_COUNT; i++) {
     const course = data[i];
     
     // Check ID

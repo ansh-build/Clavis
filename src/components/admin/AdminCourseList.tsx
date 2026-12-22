@@ -1,4 +1,5 @@
-import { Book, Edit2, Trash2, Eye, EyeOff, Plus, Copy } from 'lucide-react';
+import { useState } from 'react';
+import { Book, Edit2, Trash2, Eye, EyeOff, Plus, Copy, Search } from 'lucide-react';
 import { Course, CourseFormData } from '../../data/courseSchema';
 import ManualCourseForm from './ManualCourseForm';
 
@@ -27,6 +28,8 @@ export default function AdminCourseList({
   onRequestDelete,
   onDuplicate,
 }: AdminCourseListProps) {
+  const [searchQuery, setSearchQuery] = useState('');
+
   if (isCreating) {
     return (
       <div className="bg-[#0a0a0c] border border-white/10 rounded-2xl p-6">
@@ -52,16 +55,28 @@ export default function AdminCourseList({
     );
   }
 
+  const filteredCourses = courses.filter(c => c.title.toLowerCase().includes(searchQuery.toLowerCase()));
+
   return (
     <div>
-      <div className="flex justify-end mb-6">
-        <button onClick={() => setIsCreating(true)} className="btn-gold-outline">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+        <div className="relative w-full sm:w-72">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40" size={16} />
+          <input
+            type="text"
+            placeholder="Search courses to edit..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full bg-[#0a0a0c] border border-white/10 rounded-lg pl-10 pr-4 py-2 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-gold/50 transition-colors"
+          />
+        </div>
+        <button onClick={() => setIsCreating(true)} className="btn-gold-outline whitespace-nowrap">
           <Plus size={16} /> New Course
         </button>
       </div>
       
       <div className="space-y-3">
-        {courses.map(course => (
+        {filteredCourses.map(course => (
           <div key={course.id} className="admin-card">
             {course.thumbnail ? (
               <img src={course.thumbnail} alt="" className="admin-card__thumb" />
@@ -115,7 +130,7 @@ export default function AdminCourseList({
             </div>
           </div>
         ))}
-        {courses.length === 0 && (
+        {filteredCourses.length === 0 && (
           <div className="text-center py-12 text-white/30 italic border border-white/5 rounded-xl">
             No courses found. Import or create one.
           </div>

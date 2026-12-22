@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { X, Search as SearchIcon } from 'lucide-react';
 import { useUiStore } from '../store/uiStore';
 import { useCourseStore } from '../store/courseStore';
+import { getMatchSnippet } from '../utils/formatDescription';
 
 export default function SearchOverlay() {
   const navigate = useNavigate();
@@ -11,7 +12,6 @@ export default function SearchOverlay() {
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Focus input when opened
   useEffect(() => {
     if (isSearchOpen && inputRef.current) {
       setTimeout(() => {
@@ -22,7 +22,6 @@ export default function SearchOverlay() {
     }
   }, [isSearchOpen]);
 
-  // Close on Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -39,52 +38,80 @@ export default function SearchOverlay() {
 
   return (
     <div className="search-overlay" onClick={() => setSearchOpen(false)}>
-      <button 
+      <button
+        type="button"
         className="search-overlay__close"
         onClick={() => setSearchOpen(false)}
+        aria-label="Close search"
       >
         <X />
       </button>
 
-      <div className="search-overlay__input-wrap" onClick={e => e.stopPropagation()}>
+      <div className="search-overlay__input-wrap" onClick={(e) => e.stopPropagation()}>
         <input
           ref={inputRef}
-          type="text"
+          type="search"
           className="search-overlay__input"
-          placeholder="Search for courses, skills, or paths..."
+          placeholder="Search courses or any keyword in description…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
       </div>
 
-      {query.length > 0 && (
-        <div className="search-overlay__results" onClick={e => e.stopPropagation()}>
+      {query.trim().length > 0 && (
+        <div className="search-overlay__results" onClick={(e) => e.stopPropagation()}>
           {results.length > 0 ? (
-            results.map(course => (
-              <div 
-                key={course.id} 
-                className="search-overlay__result"
-                onClick={() => {
-                  setSearchOpen(false);
-                  navigate('/courses/' + course.slug);
-                }}
-              >
-                {course.thumbnail ? (
-                  <img src={course.thumbnail} alt={course.title} className="search-overlay__result-thumb" />
-                ) : (
-                  <div className="search-overlay__result-thumb thumb-fallback">
-                    <SearchIcon size={16} />
-                  </div>
-                )}
-                <div>
-                  <div className="search-overlay__result-title">{course.title}</div>
-                  <div className="search-overlay__result-cat">{course.category}</div>
-                </div>
+            <>
+              <div className="search-overlay__count">
+                {results.length} {results.length === 1 ? 'match' : 'matches'} found
               </div>
-            ))
+              {results.slice(0, 40).map((course) => {
+                const lowerTitle = course.title.toLowerCase();
+                const inTitle = query
+                  .toLowerCase()
+                  .trim()
+                  .split(/\s+/)
+                  .every((t) => lowerTitle.includes(t));
+                const snippet = !inTitle
+                  ? getMatchSnippet(course.description, query)
+                  : null;
+
+                return (
+                  <button
+                    type="button"
+                    key={course.id}
+                    className="search-overlay__result"
+                    onClick={() => {
+                      setSearchOpen(false);
+                      navigate('/courses/' + (course.slug || course.id));
+                    }}
+                  >
+                    {course.thumbnail ? (
+                      <img
+                        src={course.thumbnail}
+                        alt={course.title}
+                        className="search-overlay__result-thumb"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="search-overlay__result-thumb thumb-fallback">
+                        <SearchIcon size={16} />
+                      </div>
+                    )}
+                    <div className="search-overlay__result-body">
+                      <div className="search-overlay__result-title">{course.title}</div>
+                      <div className="search-overlay__result-cat">{course.category}</div>
+                      {snippet && (
+                        <div className="search-overlay__snippet">{snippet}</div>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </>
           ) : (
             <div className="search-overlay__empty">
-              No results found for "{query}"
+              No results found for &ldquo;{query}&rdquo;
             </div>
           )}
         </div>

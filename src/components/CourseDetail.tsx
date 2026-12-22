@@ -1,141 +1,242 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Play, Clock, BarChart, Tag, ExternalLink, ArrowLeft } from 'lucide-react';
+import {
+  Play,
+  ExternalLink,
+  ArrowLeft,
+  ChevronDown,
+  ChevronUp,
+  BookOpen,
+  Tag,
+  Info,
+  CheckCircle2,
+} from 'lucide-react';
 import { useCourseStore } from '../store/courseStore';
+import { formatCourseDescription } from '../utils/formatDescription';
 
 export default function CourseDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { getCourseBySlug } = useCourseStore();
-  
+  const [isDescExpanded, setIsDescExpanded] = useState(false);
+
   const course = slug ? getCourseBySlug(slug) : null;
 
-  // Scroll to top when loading a new course route
   useEffect(() => {
     window.scrollTo(0, 0);
+    setIsDescExpanded(false);
   }, [slug]);
+
+  const formatted = useMemo(
+    () => formatCourseDescription(course?.description || ''),
+    [course?.description]
+  );
 
   if (!course) {
     return (
-      <div className="section" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+      <div className="course-detail-empty">
         <h2 className="section__title">Course not found</h2>
-        <p className="section__subtitle" style={{ marginBottom: '24px' }}>
-          The course you're looking for doesn't exist or has been removed.
+        <p className="section__subtitle">
+          The course you&apos;re looking for doesn&apos;t exist or has been removed.
         </p>
-        <button className="btn-primary" onClick={() => navigate('/')}>
-          Back to Courses
+        <button type="button" className="btn-primary" onClick={() => navigate('/')}>
+          Back to Classroom
         </button>
       </div>
     );
   }
 
+  const primaryLinks = (course.links || []).filter(
+    (l) => !l.label.toLowerCase().includes('all parts')
+  );
+  const backupLinks = (course.links || []).filter((l) =>
+    l.label.toLowerCase().includes('all parts')
+  );
+
   return (
-    <div style={{ padding: '100px 24px 80px', maxWidth: '800px', margin: '0 auto', minHeight: '100vh' }}>
-      <button 
-        className="course-modal__close" 
-        style={{ position: 'relative', top: 0, right: 0, marginBottom: '20px', background: 'rgba(255,255,255,0.05)' }} 
+    <div className="course-detail-page">
+      <button
+        type="button"
+        className="course-detail-back"
         onClick={() => navigate(-1)}
+        aria-label="Go back"
       >
-        <ArrowLeft size={20} />
+        <ArrowLeft size={16} />
+        <span>Back to Classroom</span>
       </button>
 
-      <div className="course-modal" style={{ maxWidth: '100%', maxHeight: 'none', overflow: 'visible', margin: '0' }}>
-        <div className="course-modal__hero">
+      <div className="course-detail-shell">
+        {/* Crisp Hero Thumbnail */}
+        <div className="course-detail-hero">
           {course.thumbnail ? (
-            <img 
-              src={course.thumbnail} 
-              alt={course.title} 
+            <img
+              src={course.thumbnail}
+              alt={course.title}
+              decoding="async"
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
-                e.currentTarget.parentElement?.classList.add('bg-gradient-to-br', 'from-gold/20', 'to-purple-900/30');
+                e.currentTarget.parentElement?.classList.add('skool-card__media--fallback');
               }}
             />
           ) : (
-            <div className="w-full h-full bg-gradient-to-br from-gold/20 to-purple-900/30"></div>
+            <div className="skool-card__placeholder">
+              <BookOpen size={40} />
+            </div>
           )}
-          <div className="course-modal__hero-gradient"></div>
         </div>
 
-        <div className="course-modal__body">
-          <div className="course-modal__category">{course.category}</div>
-          <h2 className="course-modal__title">{course.title}</h2>
-          
-          <div className="course-modal__meta">
-            <div className="course-modal__meta-item">
-              <Clock /> {course.duration}
+        <div className="course-detail-body">
+          {/* Category + Title */}
+          <div className="course-detail-header">
+            <span className="course-detail-pill">{course.category}</span>
+            <h1 className="course-detail-title">{course.title}</h1>
+            <div className="course-detail-meta">
+              <span>{course.links?.length || 0} {course.links?.length === 1 ? 'Resource Link' : 'Resource Links'}</span>
+              <span className="course-detail-dot">•</span>
+              <span>{course.difficulty}</span>
+              {course.duration && (
+                <>
+                  <span className="course-detail-dot">•</span>
+                  <span>{course.duration}</span>
+                </>
+              )}
             </div>
-            <div className="course-modal__meta-item">
-              <BarChart /> {course.difficulty}
+          </div>
+
+          {/* Interactive Click-to-Expand Formatted Description */}
+          <section
+            className={`desc-accordion ${isDescExpanded ? 'desc-accordion--open' : ''}`}
+            onClick={() => setIsDescExpanded((prev) => !prev)}
+            role="button"
+            tabIndex={0}
+            aria-expanded={isDescExpanded}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setIsDescExpanded((prev) => !prev);
+              }
+            }}
+          >
+            <div className="desc-accordion__head">
+              <span className="desc-accordion__label">
+                <BookOpen size={15} />
+                Course Description
+              </span>
+              <span className="desc-accordion__toggle">
+                {isDescExpanded ? (
+                  <>
+                    Collapse <ChevronUp size={16} />
+                  </>
+                ) : (
+                  <>
+                    Read Full Description <ChevronDown size={16} />
+                  </>
+                )}
+              </span>
             </div>
-            {course.premium && (
-              <div className="course-modal__meta-item text-gold">
-                Premium
+
+            {!isDescExpanded ? (
+              <div className="desc-accordion__preview">
+                <p>{formatted.summary}</p>
+                <div className="desc-accordion__fade" aria-hidden="true" />
+              </div>
+            ) : (
+              <div className="desc-accordion__content">
+                <div className="desc-prose">
+                  {formatted.paragraphs.map((para, idx) => (
+                    <p key={idx}>{para}</p>
+                  ))}
+                </div>
+
+                {formatted.bullets.length > 0 && (
+                  <div className="desc-highlights">
+                    <h3 className="desc-highlights__title">Key Topics &amp; Highlights</h3>
+                    <ul className="desc-highlights__list">
+                      {formatted.bullets.map((item, idx) => (
+                        <li key={idx} className="desc-highlights__item">
+                          <CheckCircle2 size={15} className="desc-highlights__icon" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {formatted.note && (
+                  <div className="desc-note">
+                    <Info size={15} className="desc-note__icon" />
+                    <p>{formatted.note}</p>
+                  </div>
+                )}
               </div>
             )}
-          </div>
+          </section>
 
-          <div className="course-modal__desc">
-            {(course.description || '').split('\n').map((para, i) => (
-              <p key={i} className="mb-4 last:mb-0">{para}</p>
-            ))}
-          </div>
-
+          {/* Tags */}
           {course.tags && course.tags.length > 0 && (
-            <div className="course-modal__tags">
-              <Tag size={12} className="text-white/30 self-center mr-1" />
-              {course.tags.map(tag => (
-                <span key={tag} className="course-modal__tag">{tag}</span>
+            <div className="course-detail-tags">
+              <Tag size={13} className="course-detail-tag-icon" />
+              {course.tags.map((tag) => (
+                <span key={tag} className="course-modal__tag">
+                  {tag}
+                </span>
               ))}
             </div>
           )}
 
-          <div className="course-modal__actions">
+          {/* Access Links */}
+          <div className="course-detail-actions">
             {course.links && course.links.length > 0 ? (
               <>
-                <div className="mb-4">
-                  <h4 className="text-white/60 text-xs font-bold uppercase tracking-wider mb-2">Primary Resources</h4>
-                  {course.links.filter(l => !l.label.toLowerCase().includes('all parts')).map((link, idx) => (
-                    <a
-                      key={`primary-${idx}`}
-                      href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn-primary w-full justify-center mb-2"
-                    >
-                      {link.label.toLowerCase().includes('telegram') ? (
-                        <ExternalLink size={16} />
-                      ) : (
-                        <Play size={16} />
-                      )}
-                      OPEN {link.label.toUpperCase()}
-                    </a>
-                  ))}
-                  {course.links.filter(l => !l.label.toLowerCase().includes('all parts')).length === 0 && (
-                    <div className="text-white/40 italic text-sm">No primary resources available.</div>
+                <div className="course-detail-group">
+                  <h4 className="course-detail-group__title">Course Access</h4>
+                  {primaryLinks.length > 0 ? (
+                    <div className="course-detail-btn-grid">
+                      {primaryLinks.map((link, idx) => (
+                        <a
+                          key={`primary-${idx}`}
+                          href={link.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-primary course-detail-btn"
+                        >
+                          {link.label.toLowerCase().includes('telegram') ? (
+                            <ExternalLink size={16} />
+                          ) : (
+                            <Play size={16} />
+                          )}
+                          Open {link.label}
+                        </a>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="course-detail-note">No primary links attached.</div>
                   )}
                 </div>
 
-                {course.links.some(l => l.label.toLowerCase().includes('all parts')) && (
-                  <div>
-                    <h4 className="text-white/60 text-xs font-bold uppercase tracking-wider mb-2">Complete / Backup</h4>
-                    {course.links.filter(l => l.label.toLowerCase().includes('all parts')).map((link, idx) => (
-                      <a
-                        key={`backup-${idx}`}
-                        href={link.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-secondary w-full justify-center mb-2"
-                      >
-                        <ExternalLink size={16} />
-                        VIEW ALL PARTS
-                      </a>
-                    ))}
+                {backupLinks.length > 0 && (
+                  <div className="course-detail-group">
+                    <h4 className="course-detail-group__title">All Parts / Backup</h4>
+                    <div className="course-detail-btn-grid">
+                      {backupLinks.map((link, idx) => (
+                        <a
+                          key={`backup-${idx}`}
+                          href={link.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-secondary course-detail-btn"
+                        >
+                          <ExternalLink size={16} />
+                          View All Parts
+                        </a>
+                      ))}
+                    </div>
                   </div>
                 )}
               </>
             ) : (
-              <div className="text-white/40 italic text-sm mt-2">
-                No external resources attached to this course.
+              <div className="course-detail-note">
+                No external links attached to this course yet.
               </div>
             )}
           </div>
@@ -144,3 +245,4 @@ export default function CourseDetail() {
     </div>
   );
 }
+

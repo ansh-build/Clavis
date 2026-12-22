@@ -10,9 +10,9 @@ import {
   Eye,
   EyeOff,
 } from 'lucide-react';
-import * as Icons from 'lucide-react';
 import { useCategoryStore, CategoryDef } from '../../store/categoryStore';
 import { useCourseStore } from '../../store/courseStore';
+import { resolveLucideIcon } from '../../utils/icons';
 
 // A curated subset of lucide icons suitable for categories
 const ICON_OPTIONS = [
@@ -22,14 +22,9 @@ const ICON_OPTIONS = [
   'smartphone', 'pen-tool', 'heart', 'shield', 'compass', 'flame',
 ];
 
-function lucideName(kebab: string): string {
-  return kebab.split('-').map(s => s.charAt(0).toUpperCase() + s.slice(1)).join('');
-}
-
 function IconPreview({ icon }: { icon: string }) {
-  const key = lucideName(icon);
-  const Ic = (Icons as any)[key] as React.ComponentType<{ className?: string }> | undefined;
-  return Ic ? <Ic className="w-4 h-4" /> : <Icons.HelpCircle className="w-4 h-4" />;
+  const Ic = resolveLucideIcon(icon);
+  return <Ic className="w-4 h-4" />;
 }
 
 interface EditingState {

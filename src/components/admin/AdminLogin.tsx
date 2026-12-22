@@ -4,8 +4,8 @@ import { useAuthStore } from '../../store/authStore';
 
 /**
  * AdminLogin — Gate screen for the Vault admin panel.
- * 
- * NOTE: This is a client-side demo gate. For production, 
+ *
+ * NOTE: This is a client-side demo gate. For production,
  * replace with proper JWT-based authentication via Supabase Auth.
  */
 export default function AdminLogin() {
@@ -21,23 +21,27 @@ export default function AdminLogin() {
   };
 
   return (
-    <div id="admin" className="min-h-screen flex items-center justify-center bg-black px-4">
-      <form onSubmit={handleLogin} className="w-full max-w-sm p-8 bg-[#0a0a0c] border border-white/10 rounded-2xl text-center">
-        <Shield className="w-12 h-12 text-gold mx-auto mb-6" />
-        <h2 className="text-xl text-white font-medium mb-2">Vault Access</h2>
-        <p className="text-sm text-white/40 mb-8">Enter master password to access systems.</p>
-        
+    <div id="admin" className="admin-login">
+      <form onSubmit={handleLogin} className="admin-login__card">
+        <Shield className="admin-login__icon" />
+        <h2 className="admin-login__title">Vault Access</h2>
+        <p className="admin-login__subtitle">Enter master password to access systems.</p>
+
         <input
           type="password"
-          className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white mb-4 focus:border-gold/50 outline-none transition-colors"
+          className="form-field admin-login__input"
           placeholder="Password"
+          autoComplete="current-password"
           value={password}
-          onChange={e => { setPassword(e.target.value); setError(''); }}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            setError('');
+          }}
         />
-        
-        {error && <div className="text-red-400 text-sm mb-4">{error}</div>}
-        
-        <button type="submit" className="w-full btn-primary justify-center">
+
+        {error && <div className="admin-login__error">{error}</div>}
+
+        <button type="submit" className="btn-primary admin-login__btn">
           Authenticate
         </button>
       </form>

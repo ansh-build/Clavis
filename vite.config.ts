@@ -14,7 +14,16 @@ export default defineConfig({
     },
   },
   build: {
-    target: "esnext",
+    target: "es2020",
     minify: "esbuild",
+    cssMinify: true,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          "vendor-react": ["react", "react-dom", "react-router-dom"],
+          "vendor-state": ["zustand"],
+        },
+      },
+    },
   },
 });

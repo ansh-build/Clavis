@@ -2,82 +2,104 @@ import { Search } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useUiStore } from '../store/uiStore';
 import { useIsScrolled } from '../hooks/useIsScrolled';
-import { scrollToSection } from '../utils/scrollState';
 
 export default function Navbar() {
-  const { 
-    isMobileMenuOpen, 
-    setMobileMenuOpen,
-    setSearchOpen 
-  } = useUiStore();
-  
-  const isScrolled = useIsScrolled(50);
-
+  const { isMobileMenuOpen, setMobileMenuOpen, setSearchOpen } = useUiStore();
+  const isScrolled = useIsScrolled(16);
   const navigate = useNavigate();
   const location = useLocation();
 
-  const handleNavClick = (id: string) => {
+  const goHome = () => {
     setMobileMenuOpen(false);
-    
     if (location.pathname !== '/') {
       navigate('/');
-      // Wait for React to render the homepage before scrolling
-      setTimeout(() => scrollToSection(id), 100);
     } else {
-      scrollToSection(id);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
   return (
     <>
-      <nav className={`navbar ${isScrolled ? 'navbar--scrolled' : 'navbar--transparent'}`}>
+      <nav className={`navbar navbar--vault ${isScrolled ? 'navbar--scrolled' : 'navbar--solid'}`}>
         <div className="navbar__inner">
           {/* Logo */}
-          <div className="navbar__logo" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+          <button type="button" className="navbar__logo" onClick={goHome}>
             CLAVIS
-          </div>
-
-          {/* Desktop Links */}
-          <div className="navbar__links">
-            <button onClick={() => handleNavClick('vault')} className="navbar__link">Vault</button>
-            <button onClick={() => handleNavClick('courses')} className="navbar__link">Courses</button>
-            <button onClick={() => handleNavClick('paths')} className="navbar__link">Paths</button>
-          </div>
-
-          {/* Desktop Right Actions */}
-          <div className="navbar__right">
-            <button className="navbar__search-pill" onClick={() => setSearchOpen(true)} aria-label="Open search">
-              <Search />
-              <span>Search courses...</span>
-              <kbd style={{ fontSize: '10px', opacity: 0.5, border: '1px solid rgba(255,255,255,0.2)', padding: '1px 4px', borderRadius: '4px', marginLeft: '4px' }}>⌘K</kbd>
-            </button>
-            <button onClick={() => { setMobileMenuOpen(false); navigate('/admin'); }} className="navbar__login-btn">
-              Log in
-            </button>
-          </div>
-
-          {/* Mobile Hamburger */}
-          <button 
-            className={`navbar__hamburger ${isMobileMenuOpen ? 'navbar__hamburger--open' : ''}`}
-            onClick={() => setMobileMenuOpen(!isMobileMenuOpen)}
-            aria-label="Toggle menu"
-          >
-            <span></span>
-            <span></span>
           </button>
+
+          {/* Right Actions (Desktop) */}
+          <div className="navbar__right">
+            <button
+              type="button"
+              className="navbar__search-pill"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Open search"
+            >
+              <Search />
+              <span>Search courses, keywords…</span>
+              <kbd className="navbar__kbd">⌘K</kbd>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                navigate('/admin');
+              }}
+              className="navbar__admin-pill"
+            >
+              Admin
+            </button>
+          </div>
+
+          {/* Mobile Quick Actions */}
+          <div className="navbar__mobile-actions">
+            <button
+              type="button"
+              className="navbar__icon-btn"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Search courses"
+            >
+              <Search size={18} />
+            </button>
+            <button
+              type="button"
+              className={`navbar__hamburger ${isMobileMenuOpen ? 'navbar__hamburger--open' : ''}`}
+              onClick={() => setMobileMenuOpen(!isMobileMenuOpen)}
+              aria-label="Toggle menu"
+            >
+              <span></span>
+              <span></span>
+            </button>
+          </div>
         </div>
       </nav>
 
       {/* Mobile Menu Overlay */}
       <div className={`mobile-menu ${isMobileMenuOpen ? 'mobile-menu--open' : ''}`}>
-        <button onClick={() => handleNavClick('vault')} className="mobile-menu__link">Vault</button>
-        <button onClick={() => handleNavClick('courses')} className="mobile-menu__link">Courses</button>
-        <button onClick={() => handleNavClick('paths')} className="mobile-menu__link">Paths</button>
-        <div className="mobile-menu__divider"></div>
-        <button onClick={() => setSearchOpen(true)} className="mobile-menu__link text-cyan" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Search size={20} /> Search
+        <button type="button" onClick={goHome} className="mobile-menu__link">
+          Courses
         </button>
-        <button onClick={() => { setMobileMenuOpen(false); navigate('/admin'); }} className="mobile-menu__link text-gold">Log in</button>
+        <button
+          type="button"
+          onClick={() => {
+            setMobileMenuOpen(false);
+            setSearchOpen(true);
+          }}
+          className="mobile-menu__link mobile-menu__link--cyan"
+        >
+          <Search size={18} /> Search Vault
+        </button>
+        <div className="mobile-menu__divider"></div>
+        <button
+          type="button"
+          onClick={() => {
+            setMobileMenuOpen(false);
+            navigate('/admin');
+          }}
+          className="mobile-menu__link mobile-menu__link--gold"
+        >
+          Admin Panel
+        </button>
       </div>
     </>
   );

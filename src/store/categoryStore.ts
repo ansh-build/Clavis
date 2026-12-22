@@ -40,7 +40,7 @@ function toSlug(name: string): string {
     .replace(/^-|-$/g, '');
 }
 
-/** Exact 13 categories from the new dataset */
+/** All 17 categories for the course vault */
 const DEFAULT_CATEGORIES: CategoryDef[] = [
   {
     id: 'business-strategy-and-scaling',
@@ -146,6 +146,38 @@ const DEFAULT_CATEGORIES: CategoryDef[] = [
     order: 12,
     enabled: true,
   },
+  {
+    id: 'trading-and-crypto',
+    name: 'Trading & Crypto',
+    icon: 'candlestick-chart',
+    description: 'Day trading, order flow, options, and crypto systems.',
+    order: 13,
+    enabled: true,
+  },
+  {
+    id: 'real-estate',
+    name: 'Real Estate',
+    icon: 'building-2',
+    description: 'Wholesaling, land flipping, and real estate financing.',
+    order: 14,
+    enabled: true,
+  },
+  {
+    id: 'cybersecurity',
+    name: 'Cybersecurity',
+    icon: 'shield-check',
+    description: 'Ethical hacking and defensive security fundamentals.',
+    order: 15,
+    enabled: true,
+  },
+  {
+    id: 'e-commerce-and-affiliate',
+    name: 'E-commerce & Affiliate',
+    icon: 'shopping-bag',
+    description: 'Affiliate, CPA marketing, digital products, and e-commerce.',
+    order: 16,
+    enabled: true,
+  },
 ];
 
 export const useCategoryStore = create<CategoryState>()(
@@ -210,7 +242,7 @@ export const useCategoryStore = create<CategoryState>()(
         ),
     }),
     {
-      name: 'clavis-categories-v2', // Bump to v2 so it loads the new 13 categories
+      name: 'clavis-categories-v3', // Bump to v3 to load all 17 categories
       storage: createJSONStorage(() => localStorage),
     }
   )

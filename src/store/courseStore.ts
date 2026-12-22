@@ -138,20 +138,24 @@ export const useCourseStore = create<CourseState>()(
 
       searchCourses: (query) => {
         if (!query.trim()) return [];
-        const q = query.toLowerCase().trim();
-        return get().courses.filter(c => 
-          c.published && (
-            c.title.toLowerCase().includes(q) ||
-            c.shortDescription.toLowerCase().includes(q) ||
-            c.description.toLowerCase().includes(q) ||
-            c.category.toLowerCase().includes(q) ||
-            c.tags.some(t => t.toLowerCase().includes(q))
-          )
-        );
+        const tokens = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+        return get().courses.filter((c) => {
+          if (!c.published) return false;
+          const haystack = [
+            c.title,
+            c.shortDescription,
+            c.description,
+            c.category,
+            ...(c.tags || []),
+          ]
+            .join(' ')
+            .toLowerCase();
+          return tokens.every((token) => haystack.includes(token));
+        });
       }
     }),
     {
-      name: 'clavis-vault-courses-v6',
+      name: 'clavis-vault-courses-v8',
       storage: createJSONStorage(() => localStorage),
     }
   )

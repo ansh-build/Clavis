@@ -12,7 +12,7 @@ interface AuthState {
 // Note: Client-side password validation is for local development convenience.
 // In a production environment with a backend, this should be replaced by a secure server-side session/token validation.
 // @ts-ignore - Vite env typing not fully available without vite/client
-const ADMIN_SECRET = import.meta.env?.VITE_OWNER_PASSWORD || '';
+const ADMIN_SECRET = import.meta.env.VITE_OWNER_PASSWORD || '';
 
 export const useAuthStore = create<AuthState>()(
   persist(

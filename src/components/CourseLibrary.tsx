@@ -1,103 +1,144 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Search, X } from 'lucide-react';
 import CategoryStrip from './CategoryStrip';
 import CourseCard from './CourseCard';
 import { useCourseStore } from '../store/courseStore';
 import { useUiStore } from '../store/uiStore';
+
+const PAGE_SIZE = 24;
 
 export default function CourseLibrary() {
   const navigate = useNavigate();
   const { courses, getCoursesByCategory } = useCourseStore();
   const { activeCategory, setActiveCategory } = useUiStore();
   const [searchQuery, setSearchQuery] = useState('');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
-  // Derive the display set from active category + search query
+  // Reset pagination whenever filters change
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [activeCategory, searchQuery]);
+
+  // Multi-word full-text search across title, full description, category, and tags
   const displayCourses = useMemo(() => {
-    // Start from either filtered-by-category or all published
     const base = activeCategory
       ? getCoursesByCategory(activeCategory)
       : courses.filter((c) => c.published);
 
     if (!searchQuery.trim()) return base;
 
-    const q = searchQuery.toLowerCase().trim();
-    return base.filter(
-      (c) =>
-        c.title.toLowerCase().includes(q) ||
-        c.shortDescription.toLowerCase().includes(q) ||
-        c.tags.some((t) => t.toLowerCase().includes(q))
-    );
+    const tokens = searchQuery.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    return base.filter((c) => {
+      const haystack = [
+        c.title,
+        c.shortDescription,
+        c.description,
+        c.category,
+        ...(c.tags || []),
+      ]
+        .join(' ')
+        .toLowerCase();
+      return tokens.every((token) => haystack.includes(token));
+    });
   }, [courses, activeCategory, searchQuery, getCoursesByCategory]);
 
-  // Resolve the visible category label
-  const categoryLabel = activeCategory
-    ? activeCategory
-    : 'All Courses';
+  const visibleCourses = useMemo(
+    () => displayCourses.slice(0, visibleCount),
+    [displayCourses, visibleCount]
+  );
 
-  const handleCourseClick = useCallback((slug: string) => {
-    navigate(`/courses/${slug}`);
-  }, [navigate]);
+  const remaining = Math.max(0, displayCourses.length - visibleCourses.length);
+  const categoryLabel = activeCategory ? activeCategory : 'Classroom';
+
+  const handleCourseClick = useCallback(
+    (slug: string) => {
+      navigate(`/courses/${slug}`);
+    },
+    [navigate]
+  );
 
   return (
-    <section id="courses" className="section courses-section">
-      <div className="courses-section__inner">
-        {/* ── Header ── */}
-        <div className="courses-section__header">
-          <div>
-            <span className="section__label">LIBRARY /</span>
-            <h2 className="courses-section__title">{categoryLabel}</h2>
-            <p className="courses-section__desc">
-              {activeCategory
-                ? `Explore our premium selection of ${activeCategory} masterclasses.`
-                : 'Browse the complete vault of masterclasses, operational frameworks, and AI workflows.'}
-            </p>
-          </div>
-        </div>
+    <section id="courses" className="vault-shell">
+      <div className="vault-shell__inner">
+        {/* ── Compact Skool / Whop Style Header ── */}
+        <header className="vault-header">
+          <div className="vault-header__top">
+            <div>
+              <h1 className="vault-header__title">{categoryLabel}</h1>
+              <p className="vault-header__sub">
+                {displayCourses.length}{' '}
+                {displayCourses.length === 1 ? 'course' : 'courses'}
+                {activeCategory ? ` in ${activeCategory}` : ' available'}
+                {searchQuery.trim() ? ` for “${searchQuery.trim()}”` : ''}
+              </p>
+            </div>
 
-        {/* ── Category Filter Strip ── */}
-        <div className="courses-section__filters">
+            <div className="vault-search">
+              <Search className="vault-search__icon" size={16} />
+              <input
+                type="search"
+                className="vault-search__input"
+                placeholder="Search title, topic, or keyword in description…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Search courses and descriptions"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="vault-search__clear"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                >
+                  <X size={15} />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* ── Category Pills ── */}
           <CategoryStrip />
-          {/* Inline search within course library */}
-          <div className="courses-section__search">
-            <input
-              type="search"
-              className="courses-section__search-input"
-              placeholder="Search courses…"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              aria-label="Search courses"
-            />
-          </div>
-        </div>
-
-        {/* ── Result Count ── */}
-        <div className="courses-section__count">
-          Showing {displayCourses.length}{' '}
-          {displayCourses.length === 1 ? 'course' : 'courses'}
-          {activeCategory && ` in ${activeCategory}`}
-          {searchQuery && ` matching "${searchQuery}"`}
-        </div>
+        </header>
 
         {/* ── Course Grid ── */}
-        {displayCourses.length > 0 ? (
-          <div className="courses-grid">
-            {displayCourses.map((course) => (
-              <CourseCard
-                key={course.id}
-                course={course}
-                onClick={handleCourseClick}
-              />
-            ))}
-          </div>
+        {visibleCourses.length > 0 ? (
+          <>
+            <div className="skool-grid">
+              {visibleCourses.map((course) => (
+                <CourseCard
+                  key={course.id}
+                  course={course}
+                  onClick={handleCourseClick}
+                />
+              ))}
+            </div>
+
+            {remaining > 0 && (
+              <div className="courses-load-more">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                >
+                  Load More ({remaining} remaining)
+                </button>
+              </div>
+            )}
+          </>
         ) : (
           <div className="courses-empty">
-            No courses found.{' '}
-            {activeCategory && (
+            No courses found matching your search.{' '}
+            {(activeCategory || searchQuery) && (
               <button
+                type="button"
                 className="courses-empty__reset"
-                onClick={() => setActiveCategory(null)}
+                onClick={() => {
+                  setActiveCategory(null);
+                  setSearchQuery('');
+                }}
               >
-                Clear filter
+                Reset filters
               </button>
             )}
           </div>
@@ -106,3 +147,4 @@ export default function CourseLibrary() {
     </section>
   );
 }
+
