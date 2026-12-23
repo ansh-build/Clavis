@@ -4486,5 +4486,44 @@
         "url": "https://mega.nz/folder/yWRURQCD#yIjvptW4X7MwFHM5SfOX3Q"
       }
     ]
+  },
+  {
+    "id": 311,
+    "title": "Rourke Sefton-Minns – GenHQ: Creative AI Education",
+    "description": "A creative AI education program by Rourke Sefton-Minns focused on learning, creating, and growing with modern creative AI tools and practical workflows.",
+    "category": "AI Automation & Agents",
+    "thumbnail": "/course-images/311_Rourke_Sefton_Minns_GenHQ_Creative_AI_Education.jpg",
+    "links": [
+      {
+        "label": "Mega",
+        "url": "https://mega.nz/folder/RN1kjIgR#YnCPsMgJLYzlHULe_CZiWA"
+      }
+    ]
+  },
+  {
+    "id": 312,
+    "title": "Kaleb McCullough – 7-Figure Sales Agency",
+    "description": "A sales agency training program (Closers Into Consultants) focused on a straight-line path to acquiring customer #1 and landing your first client within 90 days.",
+    "category": "Sales & Closing",
+    "thumbnail": "/course-images/312_Kaleb_McCullough_7_Figure_Sales_Agency.jpg",
+    "links": [
+      {
+        "label": "Mega",
+        "url": "https://mega.nz/folder/3oInxR4S#sfYom94TiZ95kk7RjFgoIg"
+      }
+    ]
+  },
+  {
+    "id": 313,
+    "title": "Anne-Laure Le Cunff – The Curiosity Lab",
+    "description": "A Ness Labs program (Tiny Experiments) for curious minds, self-learners, and lifelong explorers who want to understand the intricacies of the human mind.",
+    "category": "Communication, Storytelling & Self-Development",
+    "thumbnail": "/course-images/313_Anne_Laure_Le_Cunff_The_Curiosity_Lab.jpg",
+    "links": [
+      {
+        "label": "Mega",
+        "url": "https://mega.nz/folder/TswCXZgQ#gLGrB_U5UdcPmf9M0UVp6w"
+      }
+    ]
   }
 ]
