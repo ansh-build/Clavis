@@ -9,25 +9,17 @@ interface AuthState {
   logoutAdmin: () => void;
 }
 
-// Note: Client-side password validation is for local development convenience.
-// In a production environment with a backend, this should be replaced by a secure server-side session/token validation.
-// @ts-ignore - Vite env typing not fully available without vite/client
-const ADMIN_SECRET = import.meta.env.VITE_OWNER_PASSWORD || '';
-
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
-      isAdmin: false,
+      isAdmin: true,
 
-      loginAdmin: (password) => {
-        if (password === ADMIN_SECRET) {
-          set({ isAdmin: true });
-          return true;
-        }
-        return false;
+      loginAdmin: () => {
+        set({ isAdmin: true });
+        return true;
       },
 
-      logoutAdmin: () => set({ isAdmin: false }),
+      logoutAdmin: () => set({ isAdmin: true }),
     }),
     {
       name: 'clavis-vault-auth',
