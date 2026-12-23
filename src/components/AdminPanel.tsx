@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { LayoutDashboard, Book, HardDrive, Shield, Eye, Tag } from 'lucide-react';
+import { useAuthStore } from '../store/authStore';
 import { useCourseStore } from '../store/courseStore';
 import { useUiStore } from '../store/uiStore';
+import AdminLogin from './admin/AdminLogin';
 import AdminCourseList from './admin/AdminCourseList';
 import JsonImporter from './admin/JsonImporter';
 import JsonExporter from './admin/JsonExporter';
@@ -9,6 +11,7 @@ import CategoryManager from './admin/CategoryManager';
 import { CourseFormData } from '../data/courseSchema';
 
 export default function AdminPanel() {
+  const { isAdmin, logoutAdmin } = useAuthStore();
   const { courses, addCourse, updateCourse, deleteCourse, togglePublished, importCourses } = useCourseStore();
   const { showToast } = useUiStore();
   
@@ -16,6 +19,11 @@ export default function AdminPanel() {
   const [isEditing, setIsEditing] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [showConfirmDelete, setShowConfirmDelete] = useState<string | null>(null);
+
+  // ── Auth Gate ──
+  if (!isAdmin) {
+    return <AdminLogin />;
+  }
 
   // ── Handlers ──
   const handleCreateSubmit = (data: CourseFormData) => {
@@ -62,6 +70,9 @@ export default function AdminPanel() {
             <Shield className="w-6 h-6 text-gold" />
             <h1 className="text-2xl text-white font-medium">Vault Administration</h1>
           </div>
+          <button onClick={logoutAdmin} className="btn-ghost text-sm" aria-label="Lock vault and log out">
+            Lock Vault
+          </button>
         </div>
 
         {/* Tab Bar */}
