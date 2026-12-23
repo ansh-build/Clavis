@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 
 interface AuthState {
   isAdmin: boolean;
+  adminPassword: string;
   
   // Actions
   loginAdmin: (password: string) => boolean;
@@ -17,16 +18,18 @@ export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
       isAdmin: false,
+      adminPassword: '',
 
       loginAdmin: (password) => {
-        if (password.trim() === ADMIN_SECRET) {
-          set({ isAdmin: true });
+        const clean = password.trim();
+        if (clean === ADMIN_SECRET) {
+          set({ isAdmin: true, adminPassword: clean });
           return true;
         }
         return false;
       },
 
-      logoutAdmin: () => set({ isAdmin: false }),
+      logoutAdmin: () => set({ isAdmin: false, adminPassword: '' }),
     }),
     {
       name: 'clavis-vault-auth',

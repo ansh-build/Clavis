@@ -7,9 +7,10 @@ interface AdminCourseListProps {
   courses: Course[];
   isCreating: boolean;
   isEditing: string | null;
+  isPublishing?: boolean;
   setIsCreating: (val: boolean) => void;
   setIsEditing: (id: string | null) => void;
-  onCreateSubmit: (data: CourseFormData) => void;
+  onCreateSubmit: (data: CourseFormData) => void | Promise<void>;
   onEditSubmit: (data: CourseFormData) => void;
   onTogglePublished: (id: string) => void;
   onRequestDelete: (id: string) => void;
@@ -20,6 +21,7 @@ export default function AdminCourseList({
   courses,
   isCreating,
   isEditing,
+  isPublishing = false,
   setIsCreating,
   setIsEditing,
   onCreateSubmit,
@@ -35,6 +37,7 @@ export default function AdminCourseList({
       <div className="bg-[#0a0a0c] border border-white/10 rounded-2xl p-6">
         <h3 className="text-lg text-white font-medium mb-6">Create New Course</h3>
         <ManualCourseForm 
+          isSubmitting={isPublishing}
           onSubmit={onCreateSubmit}
           onCancel={() => setIsCreating(false)}
         />

@@ -157,6 +157,31 @@ export const useCourseStore = create<CourseState>()(
     {
       name: 'clavis-vault-courses-v8',
       storage: createJSONStorage(() => localStorage),
+      merge: (persistedState, currentState) => {
+        const persisted = persistedState as Partial<CourseState> | undefined;
+        if (!persisted || !Array.isArray(persisted.courses)) {
+          return currentState;
+        }
+        // Automatically merge any newly added courses from INITIAL_COURSES (e.g. after GitHub/Vercel redeploy)
+        const existingKeys = new Set(
+          persisted.courses.map((c) => `${c.id}|${c.title.trim().toLowerCase()}`)
+        );
+        const existingIds = new Set(persisted.courses.map((c) => String(c.id)));
+        const existingTitles = new Set(persisted.courses.map((c) => c.title.trim().toLowerCase()));
+
+        const newFromJson = INITIAL_COURSES.filter(
+          (c) =>
+            !existingKeys.has(`${c.id}|${c.title.trim().toLowerCase()}`) &&
+            !existingIds.has(String(c.id)) &&
+            !existingTitles.has(c.title.trim().toLowerCase())
+        );
+
+        return {
+          ...currentState,
+          ...persisted,
+          courses: [...persisted.courses, ...newFromJson],
+        };
+      },
     }
   )
 );

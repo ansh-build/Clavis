@@ -1,15 +1,57 @@
-import { useState, useRef } from 'react';
-import { Upload, X } from 'lucide-react';
+import { useState, useRef, useMemo } from 'react';
+import { Upload, X, AlertTriangle, Loader2 } from 'lucide-react';
 import { CourseFormData, EMPTY_COURSE_FORM } from '../../data/courseSchema';
 import { useCategoryStore } from '../../store/categoryStore';
+import { useCourseStore } from '../../store/courseStore';
 
 interface ManualCourseFormProps {
   initialData?: CourseFormData;
-  onSubmit: (data: CourseFormData) => void;
+  isSubmitting?: boolean;
+  onSubmit: (data: CourseFormData) => void | Promise<void>;
   onCancel: () => void;
 }
 
-export default function ManualCourseForm({ initialData, onSubmit, onCancel }: ManualCourseFormProps) {
+/** Resize large mobile photos client-side so uploads stay fast and under Vercel's payload limit. */
+function optimizeImageFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Failed to read image file'));
+    reader.onloadend = () => {
+      const dataUrl = reader.result as string;
+      const isPng = file.type === 'image/png';
+      // Keep small files (< 600 KB) untouched to preserve exact PNG/JPG quality
+      if (file.size <= 600 * 1024) {
+        resolve(dataUrl);
+        return;
+      }
+
+      const img = new Image();
+      img.onerror = () => resolve(dataUrl);
+      img.onload = () => {
+        const maxWidth = 1280;
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const width = Math.round(img.width * scale);
+        const height = Math.round(img.height * scale);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(dataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const outputMime = isPng ? 'image/png' : 'image/jpeg';
+        resolve(canvas.toDataURL(outputMime, 0.85));
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+export default function ManualCourseForm({ initialData, isSubmitting = false, onSubmit, onCancel }: ManualCourseFormProps) {
   const [formData, setFormData] = useState<CourseFormData>(() => {
     if (!initialData) return EMPTY_COURSE_FORM;
     return {
@@ -17,23 +59,40 @@ export default function ManualCourseForm({ initialData, onSubmit, onCancel }: Ma
       tags: Array.isArray(initialData.tags) ? initialData.tags.join(', ') : initialData.tags
     } as CourseFormData;
   });
+  const [categoryError, setCategoryError] = useState('');
   const { getEnabledCategories } = useCategoryStore();
+  const { courses } = useCourseStore();
   const dynamicCategories = getEnabledCategories();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const duplicateMatches = useMemo(() => {
+    const query = formData.title.trim().toLowerCase();
+    if (query.length < 3 || initialData) return [];
+    const tokens = query.split(/\s+/).filter((t) => t.length >= 2);
+    if (tokens.length === 0) return [];
+    return courses
+      .filter((c) => {
+        const t = c.title.toLowerCase();
+        return t.includes(query) || tokens.every((tok) => t.includes(tok));
+      })
+      .slice(0, 4);
+  }, [formData.title, courses, initialData]);
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setFormData({ ...formData, thumbnail: reader.result as string });
-      };
-      reader.readAsDataURL(file);
+      const optimized = await optimizeImageFile(file);
+      setFormData({ ...formData, thumbnail: optimized });
     }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formData.category) {
+      setCategoryError('Please select a category button below.');
+      return;
+    }
+    setCategoryError('');
     onSubmit(formData);
   };
 
@@ -50,28 +109,51 @@ export default function ManualCourseForm({ initialData, onSubmit, onCancel }: Ma
             onChange={e => setFormData({ ...formData, title: e.target.value })}
             placeholder="e.g. AI Automation Agency Blueprint"
           />
+          {duplicateMatches.length > 0 && (
+            <div className="mt-2 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs space-y-1">
+              <div className="flex items-center gap-1.5 font-medium text-amber-300">
+                <AlertTriangle size={14} /> Similar courses already in vault:
+              </div>
+              <ul className="list-disc list-inside space-y-0.5 text-amber-100/80">
+                {duplicateMatches.map((m) => (
+                  <li key={m.id}>
+                    #{m.id}: {m.title}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
 
-        <div className="space-y-2">
-          <label className="text-xs text-white/50 uppercase tracking-wider">Category *</label>
-          <select
-            required
-            className="form-field form-field--select"
-            value={formData.category}
-            onChange={e => {
-              const selected = dynamicCategories.find(c => c.name === e.target.value);
-              setFormData({
-                ...formData,
-                category: e.target.value as any,
-                categoryId: selected?.id || '',
-              });
-            }}
-          >
-            <option value="" disabled>Select Category</option>
-            {dynamicCategories.map(cat => (
-              <option key={cat.id} value={cat.name}>{cat.name}</option>
-            ))}
-          </select>
+        <div className="space-y-2 form-grid--full">
+          <label className="text-xs text-white/50 uppercase tracking-wider">Category * (Tap to select)</label>
+          <div className="flex flex-wrap gap-2">
+            {dynamicCategories.map((cat) => {
+              const isSelected = formData.category === cat.name;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => {
+                    setFormData({
+                      ...formData,
+                      category: cat.name as any,
+                      categoryId: cat.id,
+                    });
+                    setCategoryError('');
+                  }}
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
+                    isSelected
+                      ? 'bg-gold/20 text-gold border-gold shadow-sm'
+                      : 'bg-white/5 text-white/70 border-white/10 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  {cat.name}
+                </button>
+              );
+            })}
+          </div>
+          {categoryError && <div className="text-xs text-red-400">{categoryError}</div>}
         </div>
 
         <div className="space-y-2">
@@ -269,11 +351,12 @@ export default function ManualCourseForm({ initialData, onSubmit, onCancel }: Ma
       </div>
 
       <div className="flex items-center gap-4 pt-4">
-        <button type="button" onClick={onCancel} className="btn-ghost">
+        <button type="button" onClick={onCancel} disabled={isSubmitting} className="btn-ghost">
           Cancel
         </button>
-        <button type="submit" className="btn-gold-outline">
-          Save Course
+        <button type="submit" disabled={isSubmitting} className="btn-gold-outline inline-flex items-center gap-2">
+          {isSubmitting && <Loader2 size={16} className="animate-spin" />}
+          {isSubmitting ? 'Publishing to GitHub...' : initialData ? 'Save Course' : 'Publish Course to GitHub'}
         </button>
       </div>
     </form>

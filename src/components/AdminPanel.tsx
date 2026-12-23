@@ -11,13 +11,14 @@ import CategoryManager from './admin/CategoryManager';
 import { CourseFormData } from '../data/courseSchema';
 
 export default function AdminPanel() {
-  const { isAdmin, logoutAdmin } = useAuthStore();
+  const { isAdmin, adminPassword, logoutAdmin } = useAuthStore();
   const { courses, addCourse, updateCourse, deleteCourse, togglePublished, importCourses } = useCourseStore();
   const { showToast } = useUiStore();
   
   const [activeTab, setActiveTab] = useState<'dashboard' | 'courses' | 'categories' | 'import'>('dashboard');
   const [isEditing, setIsEditing] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
   const [showConfirmDelete, setShowConfirmDelete] = useState<string | null>(null);
 
   // ── Auth Gate ──
@@ -26,10 +27,51 @@ export default function AdminPanel() {
   }
 
   // ── Handlers ──
-  const handleCreateSubmit = (data: CourseFormData) => {
-    addCourse(data as any);
-    showToast('Course created successfully');
-    setIsCreating(false);
+  const handleCreateSubmit = async (data: CourseFormData) => {
+    setIsPublishing(true);
+    try {
+      const response = await fetch('/api/publish-course', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          password: adminPassword || 'Clavis@123',
+          title: data.title,
+          description: data.description,
+          shortDescription: data.shortDescription,
+          category: data.category,
+          thumbnail: data.thumbnail,
+          links: data.links,
+        }),
+      });
+
+      const result = await response.json().catch(() => ({}));
+      if (response.ok && result.success) {
+        addCourse({
+          ...data,
+          thumbnail: result.thumbnailPath || data.thumbnail,
+        } as any);
+        showToast(`Published #${result.course?.id || ''} to GitHub! Vercel will redeploy shortly.`);
+        setIsCreating(false);
+      } else if (response.status === 409) {
+        showToast(result.error || 'Course already exists in GitHub JSON.', 'error');
+      } else {
+        // Fallback to local store if API is not configured (e.g. local dev or missing GITHUB_TOKEN)
+        addCourse(data as any);
+        showToast(
+          result.error
+            ? `Saved locally only (${result.error})`
+            : 'Saved locally only (GitHub sync unavailable)',
+          'error'
+        );
+        setIsCreating(false);
+      }
+    } catch {
+      addCourse(data as any);
+      showToast('Saved locally only (could not reach /api/publish-course)', 'error');
+      setIsCreating(false);
+    } finally {
+      setIsPublishing(false);
+    }
   };
 
   const handleEditSubmit = (data: CourseFormData) => {
@@ -133,6 +175,7 @@ export default function AdminPanel() {
             courses={courses}
             isCreating={isCreating}
             isEditing={isEditing}
+            isPublishing={isPublishing}
             setIsCreating={setIsCreating}
             setIsEditing={setIsEditing}
             onCreateSubmit={handleCreateSubmit}
