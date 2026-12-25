@@ -107,12 +107,12 @@ export default function AdminPanel() {
   return (
     <div id="admin" className="admin">
       <div className="admin__inner">
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-3">
-            <Shield className="w-6 h-6 text-gold" />
-            <h1 className="text-2xl text-white font-medium">Vault Administration</h1>
+        <div className="admin__header admin__header--split">
+          <div className="admin__header-brand">
+            <Shield className="admin__header-icon" size={24} />
+            <h1 className="admin__title">Vault Administration</h1>
           </div>
-          <button onClick={logoutAdmin} className="btn-ghost text-sm" aria-label="Lock vault and log out">
+          <button onClick={logoutAdmin} className="btn-ghost admin__lock-btn" aria-label="Lock vault and log out">
             Lock Vault
           </button>
         </div>

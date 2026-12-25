@@ -89,7 +89,7 @@ export default function ManualCourseForm({ initialData, isSubmitting = false, on
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.category) {
-      setCategoryError('Please select a category button below.');
+      setCategoryError('Please select a category.');
       return;
     }
     setCategoryError('');
@@ -97,10 +97,10 @@ export default function ManualCourseForm({ initialData, isSubmitting = false, on
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="admin-form">
       <div className="form-grid">
-        <div className="space-y-2 form-grid--full">
-          <label className="text-xs text-white/50 uppercase tracking-wider">Title *</label>
+        <div className="admin-field form-grid--full">
+          <label className="admin-field__label">Title *</label>
           <input
             required
             type="text"
@@ -110,11 +110,11 @@ export default function ManualCourseForm({ initialData, isSubmitting = false, on
             placeholder="e.g. AI Automation Agency Blueprint"
           />
           {duplicateMatches.length > 0 && (
-            <div className="mt-2 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs space-y-1">
-              <div className="flex items-center gap-1.5 font-medium text-amber-300">
+            <div className="admin-duplicate-alert">
+              <div className="admin-duplicate-alert__title">
                 <AlertTriangle size={14} /> Similar courses already in vault:
               </div>
-              <ul className="list-disc list-inside space-y-0.5 text-amber-100/80">
+              <ul className="admin-duplicate-alert__list">
                 {duplicateMatches.map((m) => (
                   <li key={m.id}>
                     #{m.id}: {m.title}
@@ -125,39 +125,32 @@ export default function ManualCourseForm({ initialData, isSubmitting = false, on
           )}
         </div>
 
-        <div className="space-y-2 form-grid--full">
-          <label className="text-xs text-white/50 uppercase tracking-wider">Category * (Tap to select)</label>
-          <div className="flex flex-wrap gap-2">
-            {dynamicCategories.map((cat) => {
-              const isSelected = formData.category === cat.name;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => {
-                    setFormData({
-                      ...formData,
-                      category: cat.name as any,
-                      categoryId: cat.id,
-                    });
-                    setCategoryError('');
-                  }}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
-                    isSelected
-                      ? 'bg-gold/20 text-gold border-gold shadow-sm'
-                      : 'bg-white/5 text-white/70 border-white/10 hover:bg-white/10 hover:text-white'
-                  }`}
-                >
-                  {cat.name}
-                </button>
-              );
-            })}
-          </div>
-          {categoryError && <div className="text-xs text-red-400">{categoryError}</div>}
+        <div className="admin-field">
+          <label className="admin-field__label">Category *</label>
+          <select
+            required
+            className="form-field form-field--select"
+            value={formData.category}
+            onChange={e => {
+              const selected = dynamicCategories.find(c => c.name === e.target.value);
+              setFormData({
+                ...formData,
+                category: e.target.value as any,
+                categoryId: selected?.id || '',
+              });
+              setCategoryError('');
+            }}
+          >
+            <option value="" disabled>Select Category</option>
+            {dynamicCategories.map(cat => (
+              <option key={cat.id} value={cat.name}>{cat.name}</option>
+            ))}
+          </select>
+          {categoryError && <div className="admin-field__error">{categoryError}</div>}
         </div>
 
-        <div className="space-y-2">
-          <label className="text-xs text-white/50 uppercase tracking-wider">Difficulty</label>
+        <div className="admin-field">
+          <label className="admin-field__label">Difficulty</label>
           <select
             className="form-field form-field--select"
             value={formData.difficulty}
@@ -169,8 +162,8 @@ export default function ManualCourseForm({ initialData, isSubmitting = false, on
           </select>
         </div>
 
-        <div className="space-y-2 form-grid--full">
-          <label className="text-xs text-white/50 uppercase tracking-wider">Short Description (Card)</label>
+        <div className="admin-field form-grid--full">
+          <label className="admin-field__label">Short Description (Card)</label>
           <input
             type="text"
             className="form-field"
@@ -180,8 +173,8 @@ export default function ManualCourseForm({ initialData, isSubmitting = false, on
           />
         </div>
 
-        <div className="space-y-2 form-grid--full">
-          <label className="text-xs text-white/50 uppercase tracking-wider">Full Description (Modal)</label>
+        <div className="admin-field form-grid--full">
+          <label className="admin-field__label">Full Description (Modal)</label>
           <textarea
             className="form-field form-field--textarea"
             value={formData.description}
@@ -190,8 +183,8 @@ export default function ManualCourseForm({ initialData, isSubmitting = false, on
           />
         </div>
 
-        <div className="space-y-2">
-          <label className="text-xs text-white/50 uppercase tracking-wider">Duration</label>
+        <div className="admin-field">
+          <label className="admin-field__label">Duration</label>
           <input
             type="text"
             className="form-field"
@@ -201,8 +194,8 @@ export default function ManualCourseForm({ initialData, isSubmitting = false, on
           />
         </div>
 
-        <div className="space-y-2">
-          <label className="text-xs text-white/50 uppercase tracking-wider">Tags (comma separated)</label>
+        <div className="admin-field">
+          <label className="admin-field__label">Tags (comma separated)</label>
           <input
             type="text"
             className="form-field"
@@ -212,13 +205,13 @@ export default function ManualCourseForm({ initialData, isSubmitting = false, on
           />
         </div>
 
-        <div className="space-y-2 form-grid--full">
-          <label className="text-xs text-white/50 uppercase tracking-wider">Thumbnail Image</label>
-          <div className="flex flex-col gap-4">
-            <div className="flex gap-4">
+        <div className="admin-field form-grid--full">
+          <label className="admin-field__label">Thumbnail Image</label>
+          <div className="admin-upload-wrap">
+            <div className="admin-upload-row">
               <input
                 type="text"
-                className="form-field flex-1"
+                className="form-field admin-upload-row__input"
                 value={formData.thumbnail}
                 onChange={e => setFormData({ ...formData, thumbnail: e.target.value })}
                 placeholder="Paste Image URL or Upload File ->"
@@ -226,13 +219,13 @@ export default function ManualCourseForm({ initialData, isSubmitting = false, on
               <input 
                 type="file" 
                 accept="image/*" 
-                className="hidden" 
+                style={{ display: 'none' }}
                 ref={fileInputRef}
                 onChange={handleImageUpload}
               />
               <button 
                 type="button" 
-                className="btn-secondary whitespace-nowrap"
+                className="btn-secondary admin-upload-row__btn"
                 onClick={() => fileInputRef.current?.click()}
               >
                 <Upload size={16} /> Upload Image
@@ -240,16 +233,12 @@ export default function ManualCourseForm({ initialData, isSubmitting = false, on
             </div>
             
             {formData.thumbnail && (
-              <div className="relative w-48 aspect-video bg-[#1a1a24] rounded-lg border border-white/10 overflow-hidden group">
+              <div className="admin-thumb-preview">
                 <img 
                   src={formData.thumbnail} 
                   alt="Preview" 
-                  className="w-full h-full object-cover" 
                   onError={(e) => {
-                    // Prevent broken image icon if URL is invalid
                     (e.target as HTMLImageElement).style.display = 'none';
-                    (e.target as HTMLImageElement).parentElement?.classList.add('flex', 'items-center', 'justify-center');
-                    (e.target as HTMLImageElement).insertAdjacentHTML('afterend', '<div class="text-white/20 text-xs">Invalid Image</div>');
                   }}
                   onLoad={(e) => {
                     (e.target as HTMLImageElement).style.display = 'block';
@@ -257,8 +246,9 @@ export default function ManualCourseForm({ initialData, isSubmitting = false, on
                 />
                 <button 
                   type="button"
-                  className="absolute top-2 right-2 p-1.5 bg-black/50 text-white rounded-md opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-500/80"
+                  className="admin-thumb-preview__remove"
                   onClick={() => setFormData({ ...formData, thumbnail: '' })}
+                  aria-label="Remove thumbnail"
                 >
                   <X size={14} />
                 </button>
@@ -268,15 +258,15 @@ export default function ManualCourseForm({ initialData, isSubmitting = false, on
         </div>
 
         {/* Resource Links */}
-        <div className="pt-4 border-t border-white/10 form-grid--full">
-          <label className="text-xs text-white/50 uppercase tracking-wider mb-2 block">Resource Links</label>
-          <div className="space-y-3">
+        <div className="admin-links-section form-grid--full">
+          <label className="admin-field__label">Resource Links</label>
+          <div className="admin-links-list">
             {formData.links.map((link, idx) => (
-              <div key={idx} className="flex gap-2">
+              <div key={idx} className="admin-link-row">
                 <input
                   type="text"
-                  className="admin-input flex-1"
-                  placeholder="Label (e.g. OPEN MEGA)"
+                  className="form-field admin-link-row__label"
+                  placeholder="Label (e.g. Mega)"
                   value={link.label}
                   onChange={e => {
                     const newLinks = [...formData.links];
@@ -286,7 +276,7 @@ export default function ManualCourseForm({ initialData, isSubmitting = false, on
                 />
                 <input
                   type="url"
-                  className="admin-input flex-[2]"
+                  className="form-field admin-link-row__url"
                   placeholder="URL (https://...)"
                   value={link.url}
                   onChange={e => {
@@ -297,11 +287,12 @@ export default function ManualCourseForm({ initialData, isSubmitting = false, on
                 />
                 <button
                   type="button"
-                  className="p-2 text-white/50 hover:text-red-400 hover:bg-white/5 rounded transition-colors"
+                  className="admin-card__btn admin-card__btn--delete"
                   onClick={() => {
                     const newLinks = formData.links.filter((_, i) => i !== idx);
                     setFormData({ ...formData, links: newLinks });
                   }}
+                  aria-label="Remove link"
                 >
                   <X size={16} />
                 </button>
@@ -309,11 +300,11 @@ export default function ManualCourseForm({ initialData, isSubmitting = false, on
             ))}
             <button
               type="button"
-              className="btn-secondary text-sm py-1.5 px-3"
+              className="btn-secondary admin-add-link-btn"
               onClick={() => {
                 setFormData({
                   ...formData,
-                  links: [...formData.links, { label: 'RESOURCE', url: '' }]
+                  links: [...formData.links, { label: 'Mega', url: '' }]
                 });
               }}
             >
@@ -323,7 +314,7 @@ export default function ManualCourseForm({ initialData, isSubmitting = false, on
         </div>
       </div>
 
-      <div className="flex gap-6 border-t border-white/10 pt-6">
+      <div className="admin-checks">
         <label className="form-checkbox">
           <input
             type="checkbox"
@@ -350,12 +341,12 @@ export default function ManualCourseForm({ initialData, isSubmitting = false, on
         </label>
       </div>
 
-      <div className="flex items-center gap-4 pt-4">
+      <div className="admin-form-actions">
         <button type="button" onClick={onCancel} disabled={isSubmitting} className="btn-ghost">
           Cancel
         </button>
-        <button type="submit" disabled={isSubmitting} className="btn-gold-outline inline-flex items-center gap-2">
-          {isSubmitting && <Loader2 size={16} className="animate-spin" />}
+        <button type="submit" disabled={isSubmitting} className="btn-gold-outline admin-submit-btn">
+          {isSubmitting && <Loader2 size={16} className="admin-spin" />}
           {isSubmitting ? 'Publishing to GitHub...' : initialData ? 'Save Course' : 'Publish Course to GitHub'}
         </button>
       </div>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Book, Edit2, Trash2, Eye, EyeOff, Plus, Copy, Search } from 'lucide-react';
+import { Book, Edit2, Trash2, Eye, EyeOff, Plus, Copy, Search, X } from 'lucide-react';
 import { Course, CourseFormData } from '../../data/courseSchema';
 import ManualCourseForm from './ManualCourseForm';
 
@@ -34,8 +34,8 @@ export default function AdminCourseList({
 
   if (isCreating) {
     return (
-      <div className="bg-[#0a0a0c] border border-white/10 rounded-2xl p-6">
-        <h3 className="text-lg text-white font-medium mb-6">Create New Course</h3>
+      <div className="admin-form-panel">
+        <h3 className="admin-form-panel__title">Create New Course</h3>
         <ManualCourseForm 
           isSubmitting={isPublishing}
           onSubmit={onCreateSubmit}
@@ -47,8 +47,8 @@ export default function AdminCourseList({
 
   if (isEditing) {
     return (
-      <div className="bg-[#0a0a0c] border border-white/10 rounded-2xl p-6">
-        <h3 className="text-lg text-white font-medium mb-6">Edit Course</h3>
+      <div className="admin-form-panel">
+        <h3 className="admin-form-panel__title">Edit Course</h3>
         <ManualCourseForm 
           initialData={courses.find(c => c.id === isEditing) as unknown as CourseFormData}
           onSubmit={onEditSubmit}
@@ -62,37 +62,55 @@ export default function AdminCourseList({
 
   return (
     <div>
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40" size={16} />
+      <div className="admin-toolbar">
+        <div className="admin-search">
+          <Search className="admin-search__icon" size={16} aria-hidden="true" />
           <input
             type="text"
             placeholder="Search courses to edit..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-[#0a0a0c] border border-white/10 rounded-lg pl-10 pr-4 py-2 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-gold/50 transition-colors"
+            className="admin-search__input"
+            aria-label="Search courses to edit"
           />
+          {searchQuery && (
+            <button
+              type="button"
+              className="admin-search__clear"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+            >
+              <X size={14} />
+            </button>
+          )}
         </div>
-        <button onClick={() => setIsCreating(true)} className="btn-gold-outline whitespace-nowrap">
-          <Plus size={16} /> New Course
-        </button>
+
+        <div className="admin-toolbar__right">
+          <div className="admin-pill-count" aria-label={`${filteredCourses.length} courses`}>
+            <strong>{filteredCourses.length}</strong>
+            <span>{filteredCourses.length === 1 ? 'Course' : 'Courses'}</span>
+          </div>
+          <button onClick={() => setIsCreating(true)} className="btn-gold-outline admin-pill-btn">
+            <Plus size={16} /> New Course
+          </button>
+        </div>
       </div>
       
-      <div className="space-y-3">
+      <div className="admin-card-list">
         {filteredCourses.map(course => (
           <div key={course.id} className="admin-card">
             {course.thumbnail ? (
               <img src={course.thumbnail} alt="" className="admin-card__thumb" loading="lazy" decoding="async" />
             ) : (
-              <div className="admin-card__thumb bg-white/5 flex items-center justify-center">
-                <Book className="text-white/20" size={20} />
+              <div className="admin-card__thumb admin-card__thumb--empty">
+                <Book size={20} />
               </div>
             )}
             
             <div className="admin-card__info">
-              <div className="admin-card__title flex items-center gap-2">
-                {course.title}
-                {course.premium && <span className="text-[10px] uppercase bg-gold/20 text-gold px-1.5 py-0.5 rounded border border-gold/30">Premium</span>}
+              <div className="admin-card__title admin-card__title-row">
+                <span className="admin-card__title-text">{course.title}</span>
+                {course.premium && <span className="admin-card__badge">Premium</span>}
               </div>
               <div className="admin-card__meta">
                 {course.category} • {course.difficulty}
