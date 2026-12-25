@@ -155,7 +155,7 @@ export const useCourseStore = create<CourseState>()(
       }
     }),
     {
-      name: 'clavis-vault-courses-v9',
+      name: 'clavis-vault-courses-v10',
       storage: createJSONStorage(() => localStorage),
       merge: (persistedState, currentState) => {
         const persisted = persistedState as Partial<CourseState> | undefined;
