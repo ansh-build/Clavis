@@ -1,26 +1,9 @@
-import { useMemo } from 'react';
 import { ChevronDown } from 'lucide-react';
 import CourseLibrary from '../components/CourseLibrary';
 import QuoteBackground from '../components/QuoteBackground';
-import { useCourseStore } from '../store/courseStore';
-import { useCategoryStore } from '../store/categoryStore';
 import { scrollToSection } from '../utils/scrollState';
 
 export default function HomePage() {
-  const courses = useCourseStore((s) => s.courses);
-  const getEnabledCategories = useCategoryStore((s) => s.getEnabledCategories);
-
-  const { courseCount, categoryCount } = useMemo(() => {
-    const published = courses.filter((c) => c.published);
-    const activeCats = getEnabledCategories().filter((cat) =>
-      published.some((c) => c.category === cat.name)
-    );
-    return {
-      courseCount: published.length,
-      categoryCount: activeCats.length,
-    };
-  }, [courses, getEnabledCategories]);
-
   return (
     <main className="home-main vault-home">
       {/* ── Editorial Quote Intro ── */}
@@ -40,20 +23,9 @@ export default function HomePage() {
           <p className="quote-hero__author quote-hero__author--metallic">Julius Caesar</p>
 
           <div className="quote-hero__stats" aria-label="Vault overview">
-            <div className="quote-hero__stat">
-              <strong>{courseCount}</strong>
-              <span>Courses</span>
-            </div>
-            <span className="quote-hero__sep" aria-hidden="true" />
-            <div className="quote-hero__stat">
-              <strong>{categoryCount}</strong>
-              <span>Categories</span>
-            </div>
-            <span className="quote-hero__sep" aria-hidden="true" />
-            <div className="quote-hero__stat">
-              <strong>Direct</strong>
-              <span>Access</span>
-            </div>
+            <span className="quote-hero__stat text-white/75 tracking-wide text-center">
+              Master AI, business &amp; high-income skills — all in one private vault.
+            </span>
           </div>
 
           <button
