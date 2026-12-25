@@ -1,8 +1,38 @@
 import { useState, useRef, useMemo } from 'react';
 import { Upload, X, AlertTriangle, Loader2 } from 'lucide-react';
 import { CourseFormData, EMPTY_COURSE_FORM } from '../../data/courseSchema';
+import { APPROVED_EMOJI_LIST } from '../../data/emojiRegistry';
 import { useCategoryStore } from '../../store/categoryStore';
 import { useCourseStore } from '../../store/courseStore';
+import AnimatedEmoji from '../AnimatedEmoji';
+
+function EmojiInsertBar({
+  label,
+  onInsert,
+}: {
+  label: string;
+  onInsert: (token: string) => void;
+}) {
+  return (
+    <div className="admin-emoji-bar" aria-label={label}>
+      <span className="admin-emoji-bar__label">{label}:</span>
+      <div className="admin-emoji-bar__list">
+        {APPROVED_EMOJI_LIST.map((emoji) => (
+          <button
+            key={emoji.id}
+            type="button"
+            className="admin-emoji-btn"
+            onClick={() => onInsert(emoji.insertToken)}
+            title={`Insert ${emoji.name}`}
+            aria-label={`Insert ${emoji.name}`}
+          >
+            <AnimatedEmoji id={emoji.id} size={18} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 interface ManualCourseFormProps {
   initialData?: CourseFormData;
@@ -64,6 +94,34 @@ export default function ManualCourseForm({ initialData, isSubmitting = false, on
   const { courses } = useCourseStore();
   const dynamicCategories = getEnabledCategories();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const titleInputRef = useRef<HTMLInputElement>(null);
+  const descInputRef = useRef<HTMLTextAreaElement>(null);
+
+  const insertEmojiAtCursor = (
+    field: 'title' | 'description',
+    el: HTMLInputElement | HTMLTextAreaElement | null,
+    token: string
+  ) => {
+    const current = formData[field] || '';
+    const start = el?.selectionStart ?? current.length;
+    const end = el?.selectionEnd ?? current.length;
+    const before = current.slice(0, start);
+    const after = current.slice(end);
+    const needsLeadingSpace = before.length > 0 && !/[\s\n]$/.test(before);
+    const needsTrailingSpace = after.length > 0 && !/^[\s\n]/.test(after);
+    const inserted = `${needsLeadingSpace ? ' ' : ''}${token}${needsTrailingSpace ? ' ' : ''}`;
+    const nextValue = `${before}${inserted}${after}`;
+
+    setFormData((prev) => ({ ...prev, [field]: nextValue }));
+
+    if (el) {
+      const nextCaret = before.length + inserted.length;
+      window.requestAnimationFrame(() => {
+        el.focus();
+        el.setSelectionRange(nextCaret, nextCaret);
+      });
+    }
+  };
 
   const duplicateMatches = useMemo(() => {
     const query = formData.title.trim().toLowerCase();
@@ -102,12 +160,17 @@ export default function ManualCourseForm({ initialData, isSubmitting = false, on
         <div className="admin-field form-grid--full">
           <label className="admin-field__label">Title *</label>
           <input
+            ref={titleInputRef}
             required
             type="text"
             className="form-field"
             value={formData.title}
             onChange={e => setFormData({ ...formData, title: e.target.value })}
             placeholder="e.g. AI Automation Agency Blueprint"
+          />
+          <EmojiInsertBar
+            label="Add emoji to title"
+            onInsert={(token) => insertEmojiAtCursor('title', titleInputRef.current, token)}
           />
           {duplicateMatches.length > 0 && (
             <div className="admin-duplicate-alert">
@@ -176,10 +239,15 @@ export default function ManualCourseForm({ initialData, isSubmitting = false, on
         <div className="admin-field form-grid--full">
           <label className="admin-field__label">Full Description (Modal)</label>
           <textarea
+            ref={descInputRef}
             className="form-field form-field--textarea"
             value={formData.description}
             onChange={e => setFormData({ ...formData, description: e.target.value })}
             placeholder="Detailed course description. Line breaks will be preserved."
+          />
+          <EmojiInsertBar
+            label="Add emoji to description"
+            onInsert={(token) => insertEmojiAtCursor('description', descInputRef.current, token)}
           />
         </div>
 

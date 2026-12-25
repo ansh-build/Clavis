@@ -10,6 +10,7 @@ const GITHUB_API = 'https://api.github.com';
 
 function sanitizeFilenameTitle(title) {
   return String(title || '')
+    .replace(/\[(?:telegram|drive|mega|check|vip|blocked|interrobang|question|wtf|rip|eyes|diamond|pin|chain|rocket)\]/gi, ' ')
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-zA-Z0-9]+/g, '_')

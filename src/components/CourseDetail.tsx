@@ -20,6 +20,8 @@ import {
   extractInstructor,
 } from '../utils/courseEmojiMapper';
 import AnimatedEmoji from './AnimatedEmoji';
+import RichEmojiText from './RichEmojiText';
+import { INLINE_EMOJI_MATCH_REGEX } from '../data/emojiRegistry';
 
 async function copyTextToClipboard(text: string): Promise<boolean> {
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -116,6 +118,9 @@ export default function CourseDetail() {
     );
   }
 
+  const titleAlreadyHasEmoji = new RegExp(INLINE_EMOJI_MATCH_REGEX.source, 'i').test(
+    course.title
+  );
   const totalLinks = course.links?.length || 0;
   const totalLearnPoints = formatted.bullets.length;
   const canExpandLearn = totalLearnPoints > 2;
@@ -162,8 +167,10 @@ export default function CourseDetail() {
             <span className="course-detail-pill">{course.category}</span>
 
             <h1 className="course-detail-title">
-              <span>{course.title}</span>
-              {emojiCtx.titleEmoji && (
+              <span>
+                <RichEmojiText text={course.title} emojiSize={24} eager />
+              </span>
+              {emojiCtx.titleEmoji && !titleAlreadyHasEmoji && (
                 <AnimatedEmoji
                   id={emojiCtx.titleEmoji}
                   size={24}
@@ -225,7 +232,9 @@ export default function CourseDetail() {
               {formatted.paragraphs.length > 0 && (
                 <div className="desc-prose">
                   {formatted.paragraphs.map((para, idx) => (
-                    <p key={idx}>{para}</p>
+                    <p key={idx}>
+                      <RichEmojiText text={para} emojiSize={18} />
+                    </p>
                   ))}
                 </div>
               )}
@@ -237,7 +246,9 @@ export default function CourseDetail() {
                     size={19}
                     className="desc-note__emoji"
                   />
-                  <p>{formatted.note}</p>
+                  <p>
+                    <RichEmojiText text={formatted.note} emojiSize={17} />
+                  </p>
                 </div>
               )}
             </section>
@@ -275,7 +286,9 @@ export default function CourseDetail() {
                         className="learn-box__check"
                         eager={idx < 2}
                       />
-                      <span className="learn-box__text">{point}</span>
+                      <span className="learn-box__text">
+                        <RichEmojiText text={point} emojiSize={16} />
+                      </span>
                     </li>
                   ))}
                 </ul>

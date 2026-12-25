@@ -105,6 +105,15 @@ export function validateCourse(data: Record<string, unknown>): ValidationError[]
         }
       }
     });
+  } else if (data.links && typeof data.links === 'object') {
+    const normalized = normalizeLinks(data);
+    normalized.forEach((link, idx) => {
+      try {
+        new URL(link.url);
+      } catch {
+        errors.push({ field: `links[${idx}].url`, message: 'Link must be a valid URL' });
+      }
+    });
   }
 
   return errors;
@@ -122,9 +131,29 @@ export function normalizeTags(tags: any): string[] {
 
 export function normalizeLinks(data: any): CourseLink[] {
   const links: CourseLink[] = [];
-  
+  const labelMap: Record<string, string> = {
+    mega: 'Mega',
+    google_drive: 'Google Drive',
+    onedrive: 'OneDrive',
+    notion: 'Notion',
+    telegram: 'Telegram',
+    all_parts: 'All Parts',
+  };
+
   if (Array.isArray(data.links)) {
     links.push(...data.links);
+  } else if (data.links && typeof data.links === 'object') {
+    for (const [key, val] of Object.entries(data.links)) {
+      const baseLabel = labelMap[key] || key;
+      const urls = Array.isArray(val) ? val : [val];
+      urls.forEach((url, idx) => {
+        if (!url || typeof url !== 'string' || !url.trim()) return;
+        links.push({
+          label: urls.length > 1 ? `${baseLabel} ${idx + 1}` : baseLabel,
+          url: url.trim(),
+        });
+      });
+    }
   }
   
   // Convert legacy links to the new unified structure
@@ -155,19 +184,24 @@ export function validateCourseImport(data: unknown[]): {
     } else {
       const d = item as Record<string, unknown>;
       const now = new Date().toISOString();
+      const rawThumb = ((d.thumbnail as string) || (d.image as string) || '').trim();
+      const thumbnail = rawThumb.startsWith('course_images/')
+        ? `/${rawThumb.replace(/^course_images\//, 'course-images/')}`
+        : rawThumb;
+
       valid.push({
-        id: `import-${Date.now()}-${index}`,
+        id: d.id ? String(d.id) : d.course_id ? String(d.course_id) : `import-${Date.now()}-${index}`,
         title: (d.title as string).trim(),
         category: d.category as Category,
         shortDescription: (d.shortDescription as string) || '',
         description: (d.description as string) || '',
-        thumbnail: (d.thumbnail as string) || '',
+        thumbnail,
         tags: normalizeTags(d.tags),
         difficulty: (d.difficulty as Difficulty) || 'Beginner',
         duration: (d.duration as string) || '',
         links: normalizeLinks(d),
         featured: Boolean(d.featured),
-        premium: Boolean(d.premium),
+        premium: d.premium !== undefined ? Boolean(d.premium) : true,
         published: d.published !== false,
         createdAt: (d.createdAt as string) || now,
         updatedAt: now,

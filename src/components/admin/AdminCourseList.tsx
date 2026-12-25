@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Book, Edit2, Trash2, Eye, EyeOff, Plus, Copy, Search, X } from 'lucide-react';
 import { Course, CourseFormData } from '../../data/courseSchema';
+import { stripEmojiShortcodes } from '../../data/emojiRegistry';
 import ManualCourseForm from './ManualCourseForm';
 
 interface AdminCourseListProps {
@@ -109,7 +110,7 @@ export default function AdminCourseList({
             
             <div className="admin-card__info">
               <div className="admin-card__title admin-card__title-row">
-                <span className="admin-card__title-text">{course.title}</span>
+                <span className="admin-card__title-text">{stripEmojiShortcodes(course.title)}</span>
                 {course.premium && <span className="admin-card__badge">Premium</span>}
               </div>
               <div className="admin-card__meta">

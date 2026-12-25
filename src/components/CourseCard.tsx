@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowUpRight, BookOpen } from 'lucide-react';
 import { Course } from '../data/courseSchema';
+import { stripEmojiShortcodes } from '../data/emojiRegistry';
 
 interface CourseCardProps {
   course: Course;
@@ -48,7 +49,7 @@ const CourseCard = React.memo(({ course, onClick }: CourseCardProps) => {
       {/* Clean Dark Body */}
       <div className="skool-card__body">
         <div className="skool-card__cat">{course.category}</div>
-        <h3 className="skool-card__title">{course.title}</h3>
+        <h3 className="skool-card__title">{stripEmojiShortcodes(course.title)}</h3>
 
         <div className="skool-card__footer">
           <span className="skool-card__meta">

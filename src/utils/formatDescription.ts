@@ -42,7 +42,7 @@ function normalizeProse(raw: string): string {
 
 function cleanBulletItem(raw: string): string {
   const cleaned = raw
-    .replace(/^[✅✔☑️•▪▸▹→\-*]+\s*/u, '')
+    .replace(/^(?:\[check\]|[✅✔☑️☑•▪▸▹→\-*])+\s*/iu, '')
     .replace(/\s+/g, ' ')
     .trim();
   if (!cleaned) return '';
@@ -111,7 +111,7 @@ export function formatCourseDescription(rawDescription: string): FormattedDescri
     if (isLearnHeadingLine(line)) {
       continue;
     }
-    if (/^(?:[✅✔☑️•▪▸▹→*]|-\s+)\s*/u.test(line)) {
+    if (/^(?:\[check\]|[✅✔☑️☑•▪▸▹→*]|-\s+)\s*/iu.test(line)) {
       const item = cleanBulletItem(line);
       if (item) bulletLines.push(item);
     } else if (/^\d+[.)]\s+/.test(line)) {
@@ -126,7 +126,7 @@ export function formatCourseDescription(rawDescription: string): FormattedDescri
   if (bulletLines.length > 0) {
     const paragraphs: string[] = [];
     for (const line of proseLines) {
-      const stripped = line.replace(/^[📌🔹🔸]+\s*/u, '').trim();
+      const stripped = line.replace(/^[🔹🔸]+\s*/u, '').trim();
       if (!stripped) continue;
       if (isDisclaimerSentence(stripped)) {
         notes.push(normalizeProse(stripped));
@@ -150,7 +150,7 @@ export function formatCourseDescription(rawDescription: string): FormattedDescri
 
   // Case 2: Standard prose — split into sentences, extract topics list & disclaimer note
   const merged = proseLines
-    .map((l) => l.replace(/^[📌🔹🔸]+\s*/u, '').trim())
+    .map((l) => l.replace(/^[🔹🔸]+\s*/u, '').trim())
     .filter(Boolean)
     .join(' ')
     .replace(/\s+/g, ' ')
