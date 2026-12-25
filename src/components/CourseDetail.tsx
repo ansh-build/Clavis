@@ -1,30 +1,66 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-  Play,
   ExternalLink,
   ArrowLeft,
   ChevronDown,
   ChevronUp,
   BookOpen,
+  User,
+  Copy,
+  Check,
   Tag,
-  Info,
-  CheckCircle2,
 } from 'lucide-react';
 import { useCourseStore } from '../store/courseStore';
+import { useUiStore } from '../store/uiStore';
 import { formatCourseDescription } from '../utils/formatDescription';
+import {
+  analyzeCourseEmojis,
+  detectResourcePlatform,
+  extractInstructor,
+} from '../utils/courseEmojiMapper';
+import AnimatedEmoji from './AnimatedEmoji';
+
+async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fallback below
+    }
+  }
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
+}
 
 export default function CourseDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { getCourseBySlug } = useCourseStore();
-  const [isDescExpanded, setIsDescExpanded] = useState(false);
+  const showToast = useUiStore((s) => s.showToast);
+
+  const [isLearnExpanded, setIsLearnExpanded] = useState(false);
+  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
 
   const course = slug ? getCourseBySlug(slug) : null;
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    setIsDescExpanded(false);
+    setIsLearnExpanded(false);
+    setCopiedIndex(null);
   }, [slug]);
 
   const formatted = useMemo(
@@ -32,7 +68,41 @@ export default function CourseDetail() {
     [course?.description]
   );
 
-  if (!course) {
+  const instructor = useMemo(
+    () => (course ? extractInstructor(course.title, course.description) : null),
+    [course]
+  );
+
+  const emojiCtx = useMemo(
+    () => (course ? analyzeCourseEmojis(course, formatted) : null),
+    [course, formatted]
+  );
+
+  const handleBack = useCallback(() => {
+    if (window.history.state && window.history.state.idx > 0) {
+      navigate(-1);
+    } else {
+      navigate('/');
+    }
+  }, [navigate]);
+
+  const handleCopyLink = useCallback(
+    async (url: string, idx: number) => {
+      const success = await copyTextToClipboard(url);
+      if (success) {
+        setCopiedIndex(idx);
+        showToast('Resource link copied to clipboard');
+        window.setTimeout(() => {
+          setCopiedIndex((prev) => (prev === idx ? null : prev));
+        }, 2000);
+      } else {
+        showToast('Could not copy link automatically', 'error');
+      }
+    },
+    [showToast]
+  );
+
+  if (!course || !emojiCtx) {
     return (
       <div className="course-detail-empty">
         <h2 className="section__title">Course not found</h2>
@@ -46,209 +116,271 @@ export default function CourseDetail() {
     );
   }
 
-  const primaryLinks = (course.links || []).filter(
-    (l) => !l.label.toLowerCase().includes('all parts')
-  );
-  const backupLinks = (course.links || []).filter((l) =>
-    l.label.toLowerCase().includes('all parts')
-  );
+  const totalLinks = course.links?.length || 0;
+  const totalLearnPoints = formatted.bullets.length;
+  const canExpandLearn = totalLearnPoints > 2;
+  const visibleLearnPoints =
+    canExpandLearn && !isLearnExpanded
+      ? formatted.bullets.slice(0, 2)
+      : formatted.bullets;
+  const hiddenLearnCount = Math.max(0, totalLearnPoints - 2);
 
   return (
     <div className="course-detail-page">
       <button
         type="button"
         className="course-detail-back"
-        onClick={() => {
-          if (window.history.state && window.history.state.idx > 0) {
-            navigate(-1);
-          } else {
-            navigate('/');
-          }
-        }}
-        aria-label="Go back"
+        onClick={handleBack}
+        aria-label="Back to Classroom"
       >
         <ArrowLeft size={16} />
         <span>Back to Classroom</span>
       </button>
 
-      <div className="course-detail-shell">
-        {/* Crisp Hero Thumbnail */}
-        <div className="course-detail-hero">
-          {course.thumbnail ? (
-            <img
-              src={course.thumbnail}
-              alt={course.title}
-              decoding="async"
-              onError={(e) => {
-                e.currentTarget.style.display = 'none';
-                e.currentTarget.parentElement?.classList.add('skool-card__media--fallback');
-              }}
-            />
-          ) : (
-            <div className="skool-card__placeholder">
-              <BookOpen size={40} />
-            </div>
-          )}
-        </div>
+      <article className="course-detail-shell">
+        {/* ── 1–4. Balanced Top Header: Thumbnail + Identity Info ── */}
+        <div className="course-detail-top">
+          <div className="course-detail-hero">
+            {course.thumbnail ? (
+              <img
+                src={course.thumbnail}
+                alt={course.title}
+                decoding="async"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                  e.currentTarget.parentElement?.classList.add('skool-card__media--fallback');
+                }}
+              />
+            ) : (
+              <div className="skool-card__placeholder">
+                <BookOpen size={40} />
+              </div>
+            )}
+          </div>
 
-        <div className="course-detail-body">
-          {/* Category + Title */}
           <div className="course-detail-header">
             <span className="course-detail-pill">{course.category}</span>
-            <h1 className="course-detail-title">{course.title}</h1>
+
+            <h1 className="course-detail-title">
+              <span>{course.title}</span>
+              {emojiCtx.titleEmoji && (
+                <AnimatedEmoji
+                  id={emojiCtx.titleEmoji}
+                  size={24}
+                  className="course-detail-title__emoji"
+                  eager
+                />
+              )}
+            </h1>
+
+            {instructor && (
+              <div className="course-detail-creator">
+                <User size={15} className="course-detail-creator__icon" aria-hidden="true" />
+                <span>
+                  Creator: <strong>{instructor}</strong>
+                </span>
+              </div>
+            )}
+
             <div className="course-detail-meta">
-              <span>{course.links?.length || 0} {course.links?.length === 1 ? 'Resource Link' : 'Resource Links'}</span>
-              <span className="course-detail-dot">•</span>
-              <span>{course.difficulty}</span>
-              {course.duration && (
+              <span>
+                {totalLinks} {totalLinks === 1 ? 'Resource Link' : 'Resource Links'}
+              </span>
+              {totalLearnPoints > 0 && (
                 <>
-                  <span className="course-detail-dot">•</span>
-                  <span>{course.duration}</span>
+                  <span className="course-detail-dot" aria-hidden="true">
+                    •
+                  </span>
+                  <span>{totalLearnPoints} Learning Points</span>
                 </>
               )}
             </div>
-          </div>
 
-          {/* Interactive Click-to-Expand Formatted Description */}
-          <section
-            className={`desc-accordion ${isDescExpanded ? 'desc-accordion--open' : ''}`}
-            onClick={() => setIsDescExpanded((prev) => !prev)}
-            role="button"
-            tabIndex={0}
-            aria-expanded={isDescExpanded}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                setIsDescExpanded((prev) => !prev);
-              }
-            }}
-          >
-            <div className="desc-accordion__head">
-              <span className="desc-accordion__label">
-                <BookOpen size={15} />
-                Course Description
-              </span>
-              <span className="desc-accordion__toggle">
-                {isDescExpanded ? (
-                  <>
-                    Collapse <ChevronUp size={16} />
-                  </>
-                ) : (
-                  <>
-                    Read Full Description <ChevronDown size={16} />
-                  </>
-                )}
-              </span>
-            </div>
-
-            {!isDescExpanded ? (
-              <div className="desc-accordion__preview">
-                <p>{formatted.summary}</p>
-                <div className="desc-accordion__fade" aria-hidden="true" />
+            {course.tags && course.tags.length > 0 && (
+              <div className="course-detail-tags">
+                <Tag size={13} className="course-detail-tag-icon" aria-hidden="true" />
+                {course.tags.map((tag) => (
+                  <span key={tag} className="course-modal__tag">
+                    {tag}
+                  </span>
+                ))}
               </div>
-            ) : (
-              <div className="desc-accordion__content">
+            )}
+          </div>
+        </div>
+
+        <div className="course-detail-body">
+          {/* ── 5. Course Overview ── */}
+          {(formatted.paragraphs.length > 0 || formatted.note !== null) && (
+            <section className="course-detail-section" aria-labelledby="course-overview-heading">
+              <div className="course-detail-section__head">
+                {emojiCtx.overviewEmoji && (
+                  <AnimatedEmoji id={emojiCtx.overviewEmoji} size={20} />
+                )}
+                <h2 id="course-overview-heading" className="course-detail-section__title">
+                  Course Overview
+                </h2>
+              </div>
+
+              {formatted.paragraphs.length > 0 && (
                 <div className="desc-prose">
                   {formatted.paragraphs.map((para, idx) => (
                     <p key={idx}>{para}</p>
                   ))}
                 </div>
+              )}
 
-                {formatted.bullets.length > 0 && (
-                  <div className="desc-highlights">
-                    <h3 className="desc-highlights__title">Key Topics &amp; Highlights</h3>
-                    <ul className="desc-highlights__list">
-                      {formatted.bullets.map((item, idx) => (
-                        <li key={idx} className="desc-highlights__item">
-                          <CheckCircle2 size={15} className="desc-highlights__icon" />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
+              {formatted.note && emojiCtx.noteEmoji && (
+                <div className="desc-note">
+                  <AnimatedEmoji
+                    id={emojiCtx.noteEmoji}
+                    size={19}
+                    className="desc-note__emoji"
+                  />
+                  <p>{formatted.note}</p>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* ── 6. Expandable Telegram-Inspired "What You'll Learn" ── */}
+          {totalLearnPoints > 0 && (
+            <section className="course-detail-section" aria-labelledby="what-youll-learn-heading">
+              <div className="course-detail-section__head">
+                {emojiCtx.learnHeaderEmoji && (
+                  <AnimatedEmoji id={emojiCtx.learnHeaderEmoji} size={20} />
+                )}
+                <h2 id="what-youll-learn-heading" className="course-detail-section__title">
+                  What You&apos;ll Learn
+                </h2>
+                <span className="learn-box__count">{totalLearnPoints}</span>
+              </div>
+
+              <blockquote
+                className={`learn-box ${isLearnExpanded ? 'learn-box--expanded' : ''} ${
+                  canExpandLearn ? 'learn-box--interactive' : ''
+                }`}
+                onClick={canExpandLearn ? () => setIsLearnExpanded((prev) => !prev) : undefined}
+              >
+                <span className="learn-box__quote-mark" aria-hidden="true">
+                  &rdquo;
+                </span>
+
+                <ul className="learn-box__list">
+                  {visibleLearnPoints.map((point, idx) => (
+                    <li key={idx} className="learn-box__item">
+                      <AnimatedEmoji
+                        id="check"
+                        size={16}
+                        className="learn-box__check"
+                        eager={idx < 2}
+                      />
+                      <span className="learn-box__text">{point}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                {canExpandLearn && (
+                  <div className="learn-box__footer">
+                    {!isLearnExpanded && (
+                      <span className="learn-box__ellipsis" aria-hidden="true">
+                        ...
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      className="learn-box__toggle"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setIsLearnExpanded((prev) => !prev);
+                      }}
+                      aria-expanded={isLearnExpanded}
+                    >
+                      <span>
+                        {isLearnExpanded
+                          ? 'Show less'
+                          : `Show full description (${hiddenLearnCount} more)`}
+                      </span>
+                      {isLearnExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                    </button>
                   </div>
                 )}
+              </blockquote>
+            </section>
+          )}
 
-                {formatted.note && (
-                  <div className="desc-note">
-                    <Info size={15} className="desc-note__icon" />
-                    <p>{formatted.note}</p>
-                  </div>
-                )}
+          {/* ── 7. Course Access & Resource Links ── */}
+          <section className="course-detail-section" aria-labelledby="course-resources-heading">
+            <div className="course-detail-section__head">
+              <AnimatedEmoji id={emojiCtx.accessHeaderEmoji} size={20} />
+              <h2 id="course-resources-heading" className="course-detail-section__title">
+                Course Access &amp; Resources
+              </h2>
+            </div>
+
+            {totalLinks > 0 ? (
+              <div className="resource-list">
+                {course.links.map((link, idx) => {
+                  const platform = detectResourcePlatform(link);
+                  const isCopied = copiedIndex === idx;
+
+                  return (
+                    <div key={`${link.url}-${idx}`} className="resource-row">
+                      <div className="resource-row__identity">
+                        <AnimatedEmoji
+                          id={platform.emojiId}
+                          size={28}
+                          className="resource-row__emoji"
+                          eager
+                        />
+                        <div className="resource-row__text">
+                          <div className="resource-row__name">{platform.displayName}</div>
+                          <div className="resource-row__meta">
+                            {platform.platformName}
+                            {platform.hostname &&
+                            platform.hostname !== platform.platformName.toLowerCase()
+                              ? ` • ${platform.hostname}`
+                              : ''}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="resource-row__actions">
+                        <a
+                          href={link.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-primary resource-row__btn"
+                        >
+                          <ExternalLink size={15} />
+                          <span>Open</span>
+                        </a>
+
+                        <button
+                          type="button"
+                          onClick={() => handleCopyLink(link.url, idx)}
+                          className={`btn-secondary resource-row__btn ${
+                            isCopied ? 'resource-row__btn--copied' : ''
+                          }`}
+                          aria-label={`Copy ${platform.displayName} link`}
+                        >
+                          {isCopied ? <Check size={15} /> : <Copy size={15} />}
+                          <span>{isCopied ? 'Copied!' : 'Copy Link'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="resource-empty">
+                <AnimatedEmoji id="blocked" size={20} />
+                <span>No external resource links are currently attached to this course.</span>
               </div>
             )}
           </section>
-
-          {/* Tags */}
-          {course.tags && course.tags.length > 0 && (
-            <div className="course-detail-tags">
-              <Tag size={13} className="course-detail-tag-icon" />
-              {course.tags.map((tag) => (
-                <span key={tag} className="course-modal__tag">
-                  {tag}
-                </span>
-              ))}
-            </div>
-          )}
-
-          {/* Access Links */}
-          <div className="course-detail-actions">
-            {course.links && course.links.length > 0 ? (
-              <>
-                <div className="course-detail-group">
-                  <h4 className="course-detail-group__title">Course Access</h4>
-                  {primaryLinks.length > 0 ? (
-                    <div className="course-detail-btn-grid">
-                      {primaryLinks.map((link, idx) => (
-                        <a
-                          key={`primary-${idx}`}
-                          href={link.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn-primary course-detail-btn"
-                        >
-                          {link.label.toLowerCase().includes('telegram') ? (
-                            <ExternalLink size={16} />
-                          ) : (
-                            <Play size={16} />
-                          )}
-                          Open {link.label}
-                        </a>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="course-detail-note">No primary links attached.</div>
-                  )}
-                </div>
-
-                {backupLinks.length > 0 && (
-                  <div className="course-detail-group">
-                    <h4 className="course-detail-group__title">All Parts / Backup</h4>
-                    <div className="course-detail-btn-grid">
-                      {backupLinks.map((link, idx) => (
-                        <a
-                          key={`backup-${idx}`}
-                          href={link.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn-secondary course-detail-btn"
-                        >
-                          <ExternalLink size={16} />
-                          View All Parts
-                        </a>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="course-detail-note">
-                No external links attached to this course yet.
-              </div>
-            )}
-          </div>
         </div>
-      </div>
+      </article>
     </div>
   );
 }
-

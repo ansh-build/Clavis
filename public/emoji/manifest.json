@@ -1,0 +1,137 @@
+[
+  {
+    "id": "telegram",
+    "name": "Telegram",
+    "animated": true,
+    "frames": 90,
+    "loop_ms": 3000,
+    "size_kb": 309,
+    "motion_score": 11.47
+  },
+  {
+    "id": "drive",
+    "name": "Google Drive",
+    "animated": true,
+    "frames": 90,
+    "loop_ms": 3000,
+    "size_kb": 369,
+    "motion_score": 37.14
+  },
+  {
+    "id": "mega",
+    "name": "MEGA",
+    "animated": true,
+    "frames": 90,
+    "loop_ms": 3000,
+    "size_kb": 369,
+    "motion_score": 32.13
+  },
+  {
+    "id": "check",
+    "name": "Green check",
+    "animated": true,
+    "frames": 90,
+    "loop_ms": 3000,
+    "size_kb": 443,
+    "motion_score": 16.71
+  },
+  {
+    "id": "vip",
+    "name": "VIP",
+    "animated": true,
+    "frames": 90,
+    "loop_ms": 3000,
+    "size_kb": 359,
+    "motion_score": 14.11
+  },
+  {
+    "id": "blocked",
+    "name": "Prohibited",
+    "animated": true,
+    "frames": 80,
+    "loop_ms": 2667,
+    "size_kb": 447,
+    "motion_score": 12.88
+  },
+  {
+    "id": "interrobang",
+    "name": "Exclamation + question",
+    "animated": true,
+    "frames": 90,
+    "loop_ms": 3000,
+    "size_kb": 471,
+    "motion_score": 34.63
+  },
+  {
+    "id": "question",
+    "name": "Question mark",
+    "animated": true,
+    "frames": 90,
+    "loop_ms": 3000,
+    "size_kb": 305,
+    "motion_score": 21.55
+  },
+  {
+    "id": "wtf",
+    "name": "Pixel WTF",
+    "animated": true,
+    "frames": 90,
+    "loop_ms": 3000,
+    "size_kb": 560,
+    "motion_score": 52.24
+  },
+  {
+    "id": "rip",
+    "name": "Pixel RIP",
+    "animated": true,
+    "frames": 90,
+    "loop_ms": 3000,
+    "size_kb": 406,
+    "motion_score": 52.02
+  },
+  {
+    "id": "eyes",
+    "name": "Eyes",
+    "animated": true,
+    "frames": 90,
+    "loop_ms": 3000,
+    "size_kb": 430,
+    "motion_score": 87.11
+  },
+  {
+    "id": "diamond",
+    "name": "Diamond",
+    "animated": true,
+    "frames": 90,
+    "loop_ms": 3000,
+    "size_kb": 429,
+    "motion_score": 33.79
+  },
+  {
+    "id": "pin",
+    "name": "Pushpin",
+    "animated": true,
+    "frames": 90,
+    "loop_ms": 3000,
+    "size_kb": 435,
+    "motion_score": 33.73
+  },
+  {
+    "id": "chain",
+    "name": "Chain link",
+    "animated": true,
+    "frames": 90,
+    "loop_ms": 3000,
+    "size_kb": 415,
+    "motion_score": 40.65
+  },
+  {
+    "id": "rocket",
+    "name": "Rocket",
+    "animated": true,
+    "frames": 73,
+    "loop_ms": 2433,
+    "size_kb": 396,
+    "motion_score": 30.29
+  }
+]

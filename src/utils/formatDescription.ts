@@ -1,7 +1,8 @@
 // ═══════════════════════════════════════════════════════════
 // CLAVIS — Editorial Description Formatter & Search Snippet
-// Turns raw course descriptions into clean, scannable prose
-// with proper spacing, punctuation, and bullet highlights.
+// Parses structured Telegram-style descriptions (📌 / ✅ / •)
+// and standard prose into clean overview paragraphs, learning
+// points, and contextual notes without mutating stored data.
 // ═══════════════════════════════════════════════════════════
 
 export interface FormattedDescription {
@@ -9,11 +10,19 @@ export interface FormattedDescription {
   paragraphs: string[];
   bullets: string[];
   note: string | null;
+  hasPinnedLearnHeader: boolean;
 }
 
-function normalizeSentence(raw: string): string {
-  let s = raw
+function cleanRawInput(raw: string): string {
+  return (raw || '')
+    .replace(/\\r\\n|\\n/g, '\n')
     .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .replace(/\r\n/g, '\n')
+    .trim();
+}
+
+function normalizeProse(raw: string): string {
+  let s = raw
     .replace(/\s+/g, ' ')
     .replace(/\s+([,.;:!?])/g, '$1')
     .replace(/([,;:!?])([^\s\d"'”’)\]])/g, '$1 $2')
@@ -31,8 +40,27 @@ function normalizeSentence(raw: string): string {
   return s;
 }
 
+function cleanBulletItem(raw: string): string {
+  const cleaned = raw
+    .replace(/^[✅✔☑️•▪▸▹→\-*]+\s*/u, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return '';
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
+function isLearnHeadingLine(line: string): boolean {
+  const stripped = line
+    .replace(/^[📌🔹🔸⭐✨🔥]+\s*/u, '')
+    .replace(/[:\-–—]+$/, '')
+    .trim()
+    .toLowerCase();
+  return /^(what you['’]ll learn(?:\s*\/\s*get inside)?|what['’]s inside|inside the course|key highlights|learning outcomes|you will learn)$/.test(
+    stripped
+  );
+}
+
 function splitListItems(rawList: string): string[] {
-  // Replace ", and " / " and " only when it separates list items cleanly
   const cleaned = rawList
     .replace(/\.\s*$/, '')
     .replace(/\s+and\s+(?=[a-zA-Z0-9])/gi, ', ')
@@ -41,7 +69,7 @@ function splitListItems(rawList: string): string[] {
   const parts = cleaned
     .split(',')
     .map((item) => item.replace(/^and\s+/i, '').trim())
-    .filter((item) => item.length >= 3 && item.length <= 90);
+    .filter((item) => item.length >= 3 && item.length <= 95);
 
   return parts.map((item) => {
     const t = item.replace(/[.;:,]+$/, '').trim();
@@ -49,17 +77,14 @@ function splitListItems(rawList: string): string[] {
   });
 }
 
-function isDisclaimerSentence(sentence: string): boolean {
-  return /(promotional claims|not verified|unverified|not guaranteed|guaranteed outcomes|assured results|not treated as guaranteed|should not be interpreted|does not provide a detailed|does not specify|limited curriculum detail|catalogue entry|supplied record|source listing|actual access and duration)/i.test(
+export function isDisclaimerSentence(sentence: string): boolean {
+  return /(promotional claims|promotional income|not verified|unverified|not guaranteed|guaranteed outcomes|assured results|not treated as guaranteed|should not be interpreted|does not provide a detailed|does not provide a complete|does not specify|limited curriculum detail|catalogue entry|supplied record|source listing|actual access and duration|cannot be confirmed|not a currently scheduled live event|eligibility and revenue depend)/i.test(
     sentence
   );
 }
 
 export function formatCourseDescription(rawDescription: string): FormattedDescription {
-  const input = (rawDescription || '')
-    .replace(/[\u200B-\u200D\uFEFF]/g, '')
-    .replace(/\r\n/g, '\n')
-    .trim();
+  const input = cleanRawInput(rawDescription);
 
   if (!input) {
     return {
@@ -67,10 +92,12 @@ export function formatCourseDescription(rawDescription: string): FormattedDescri
       paragraphs: ['No description is available for this course yet.'],
       bullets: [],
       note: null,
+      hasPinnedLearnHeader: false,
     };
   }
 
-  // Case 1: Already contains explicit bullet lines (•, -, *)
+  const hasPinnedLearnHeader = /📌|what you['’]ll learn/i.test(input);
+
   const rawLines = input
     .split('\n')
     .map((line) => line.trim())
@@ -78,27 +105,57 @@ export function formatCourseDescription(rawDescription: string): FormattedDescri
 
   const bulletLines: string[] = [];
   const proseLines: string[] = [];
+  const notes: string[] = [];
 
   for (const line of rawLines) {
-    if (/^[•\-*]\s+/.test(line)) {
-      bulletLines.push(normalizeSentence(line.replace(/^[•\-*]\s+/, '')));
+    if (isLearnHeadingLine(line)) {
+      continue;
+    }
+    if (/^(?:[✅✔☑️•▪▸▹→*]|-\s+)\s*/u.test(line)) {
+      const item = cleanBulletItem(line);
+      if (item) bulletLines.push(item);
+    } else if (/^\d+[.)]\s+/.test(line)) {
+      // Preserve meaningful numbering (e.g., "1. Step one")
+      bulletLines.push(line.replace(/\s+/g, ' ').trim());
     } else {
       proseLines.push(line);
     }
   }
 
-  if (bulletLines.length >= 2) {
-    const paragraphs = proseLines.map((p) => normalizeSentence(p));
+  // Case 1: Explicit bullet / checkmark learning points (e.g., 278 Telegram-structured courses)
+  if (bulletLines.length > 0) {
+    const paragraphs: string[] = [];
+    for (const line of proseLines) {
+      const stripped = line.replace(/^[📌🔹🔸]+\s*/u, '').trim();
+      if (!stripped) continue;
+      if (isDisclaimerSentence(stripped)) {
+        notes.push(normalizeProse(stripped));
+      } else {
+        paragraphs.push(normalizeProse(stripped));
+      }
+    }
+
+    if (paragraphs.length === 0 && notes.length > 0) {
+      paragraphs.push(notes.shift()!);
+    }
+
     return {
       summary: paragraphs[0] || bulletLines[0],
       paragraphs,
       bullets: bulletLines,
-      note: null,
+      note: notes.length > 0 ? notes.join(' ') : null,
+      hasPinnedLearnHeader,
     };
   }
 
   // Case 2: Standard prose — split into sentences, extract topics list & disclaimer note
-  const merged = proseLines.join(' ').replace(/\s+/g, ' ').trim();
+  const merged = proseLines
+    .map((l) => l.replace(/^[📌🔹🔸]+\s*/u, '').trim())
+    .filter(Boolean)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
   const sentences = merged
     .split(/(?<=[.!?])\s+(?=[A-Z])/)
     .map((s) => s.trim())
@@ -106,21 +163,19 @@ export function formatCourseDescription(rawDescription: string): FormattedDescri
 
   const paragraphs: string[] = [];
   const bullets: string[] = [];
-  const notes: string[] = [];
 
   const topicRegex =
     /(?:topics?\s+include|subject\s+areas?\s+include|listed\s+(?:subject\s+areas?|topics?|resources?|modules?|materials?|systems?)\s+include|covers?|focus(?:es)?\s+on|curriculum\s+(?:includes?|covers?|names?)|outline\s+covers?|includes?)\s+([^.]+)\./i;
 
   for (const sentence of sentences) {
     if (isDisclaimerSentence(sentence)) {
-      notes.push(normalizeSentence(sentence));
+      notes.push(normalizeProse(sentence));
       continue;
     }
 
     const match = sentence.match(topicRegex);
     if (match && bullets.length === 0) {
       const candidateList = match[1];
-      // Trim trailing clauses like ", with ...", ", supported by ...", ", alongside ..."
       const trimmedList = candidateList.replace(
         /,\s+(?:with|supported by|alongside|together with|intended to|helping|designed to|providing|making|giving|taking|plus|for people|for learners|for creators|for entrepreneurs)\b.*$/i,
         ''
@@ -130,29 +185,28 @@ export function formatCourseDescription(rawDescription: string): FormattedDescri
         const items = splitListItems(trimmedList);
         if (items.length >= 3 && items.length <= 14) {
           bullets.push(...items);
-          paragraphs.push(normalizeSentence(sentence));
+          paragraphs.push(normalizeProse(sentence));
           continue;
         }
       }
     }
 
-    paragraphs.push(normalizeSentence(sentence));
+    paragraphs.push(normalizeProse(sentence));
   }
 
-  // Ensure at least one paragraph if everything got classified as notes
   if (paragraphs.length === 0 && notes.length > 0) {
     paragraphs.push(notes.shift()!);
   }
 
   const summary =
-    paragraphs[0] ||
-    normalizeSentence(sentences[0] || input.slice(0, 180));
+    paragraphs[0] || normalizeProse(sentences[0] || input.slice(0, 180));
 
   return {
     summary,
     paragraphs,
     bullets,
     note: notes.length > 0 ? notes.join(' ') : null,
+    hasPinnedLearnHeader,
   };
 }
 
@@ -160,7 +214,10 @@ export function formatCourseDescription(rawDescription: string): FormattedDescri
  * Returns a short readable snippet from text centered around the first matching token.
  */
 export function getMatchSnippet(text: string, query: string, maxLen = 110): string | null {
-  const clean = (text || '').replace(/\s+/g, ' ').trim();
+  const clean = (text || '')
+    .replace(/[📌✅✔☑️•]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (!clean || !query.trim()) return null;
 
   const tokens = query
@@ -184,7 +241,6 @@ export function getMatchSnippet(text: string, query: string, maxLen = 110): stri
   let start = Math.max(0, firstIdx - half);
   let end = Math.min(clean.length, start + maxLen);
 
-  // Align to word boundaries
   if (start > 0) {
     const nextSpace = clean.indexOf(' ', start);
     if (nextSpace !== -1 && nextSpace < firstIdx) start = nextSpace + 1;
